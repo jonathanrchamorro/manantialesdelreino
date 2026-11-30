@@ -346,6 +346,98 @@ p {
   letter-spacing: 0.04em;
 }
 
+.badge-lang {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ---------- Editions in other languages (book page) ---------- */
+.editions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 10px 0 4px;
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.editions a,
+.editions b {
+  padding: 3px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.editions b {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.editions a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ---------- Book language filter ---------- */
+.book-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -8px 0 28px;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.filter-chip:hover {
+  border-color: var(--accent);
+}
+
+.filter-chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.filter-chip:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.filter-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--paper-deep);
+  color: var(--ink-soft);
+  font-size: 12px;
+  text-align: center;
+}
+
+.filter-chip[aria-pressed="true"] .filter-count {
+  background: rgba(255, 255, 255, 0.2);
+  color: inherit;
+}
+
 .book-card h3 {
   font-size: 21px;
 }

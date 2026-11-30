@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AUTHOR, BOOKS, getBook } from "@/data/books";
+import { AUTHOR, BOOKS, LANGUAGES, bookLang, getBook, getEditions } from "@/data/books";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import BookActions from "@/components/BookActions";
@@ -21,6 +21,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 export default async function BookPage({ params }: { params: Promise<Params> }) {
   const book = getBook((await params).slug);
   if (!book) notFound();
+  const editions = getEditions(book);
+  const langLabel = (b: typeof book) => LANGUAGES.find((l) => l.code === bookLang(b))?.label;
 
   return (
     <>
@@ -38,6 +40,22 @@ export default async function BookPage({ params }: { params: Promise<Params> }) 
               <p className="kicker">{AUTHOR.name}</p>
               <h1>{book.title}</h1>
               {book.subtitle && <p className="detail-sub">{book.subtitle}</p>}
+              {editions.length > 1 && (
+                <nav className="editions" aria-label="Ediciones en otros idiomas">
+                  <span>Disponible en:</span>
+                  {editions.map((e) =>
+                    e.slug === book.slug ? (
+                      <b key={e.slug} aria-current="page">
+                        {langLabel(e)}
+                      </b>
+                    ) : (
+                      <Link key={e.slug} href={`/libros/${e.slug}/`}>
+                        {langLabel(e)}
+                      </Link>
+                    ),
+                  )}
+                </nav>
+              )}
               {book.pdf && (
                 <div className="facts">
                   <span>

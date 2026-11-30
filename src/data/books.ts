@@ -10,7 +10,24 @@ export type Book = {
   epigraph?: { text: string; reference: string };
   summary: string;
   chapters: string[];
+  /** Language of this edition; Spanish when omitted. */
+  lang?: BookLang;
+  /** For translations: slug of the original Spanish edition. */
+  originalSlug?: string;
 };
+
+export type BookLang = "es" | "en" | "pt";
+
+// Display order of the language filter and of editions on a book page.
+export const LANGUAGES: { code: BookLang; label: string }[] = [
+  { code: "es", label: "Español" },
+  { code: "en", label: "English" },
+  { code: "pt", label: "Português" },
+];
+
+export function bookLang(book: Book): BookLang {
+  return book.lang ?? "es";
+}
 
 export const SITE = {
   name: "Manantiales del Reino",
@@ -31,6 +48,75 @@ export const AUTHOR = {
 
 // Entry order here does not matter: BOOKS is sorted below.
 const BOOK_ENTRIES: Book[] = [
+  {
+    slug: "la-renovacion-del-entendimiento",
+    title: "La renovación del entendimiento",
+    subtitle: "Fundamento para nuestra transformación moral",
+    year: 2023,
+    pages: 70,
+    cover: "/portadas/la-renovacion-del-entendimiento.jpg",
+    pdf: "/libros/la-renovacion-del-entendimiento.pdf",
+    epigraph: {
+      text: "Pero sabemos que el Hijo de Dios ha venido, y nos ha dado entendimiento para conocer al que es verdadero; y estamos en el verdadero, en su Hijo Jesucristo. Este es el verdadero Dios, y la vida eterna.",
+      reference: "1 Juan 5:20",
+    },
+    summary:
+      "La transformación moral del creyente comienza en la mente. A partir de la gracia y de la nueva ley escrita en los corazones, el autor expone cómo la renovación del entendimiento nos lleva a ser siervos de la justicia y sacrificios vivos para Dios, hasta alcanzar la humildad de Cristo.",
+    chapters: [
+      "La gracia",
+      "La mente en la tradición del pueblo hebreo",
+      "La ley de la mente",
+      "Siervos de la justicia",
+      "La transformación moral",
+      "La humildad, transcendencia natural de la renovación de la mente",
+    ],
+  },
+  {
+    slug: "the-overcomers-and-the-millennial-kingdom",
+    title: "The Overcomers and the Millennial Kingdom",
+    lang: "en",
+    originalSlug: "los-vencedores-y-el-reino-milenial",
+    year: 2008,
+    pages: 202,
+    cover: "/portadas/the-overcomers-and-the-millennial-kingdom.jpg",
+    pdf: "/libros/the-overcomers-and-the-millennial-kingdom.pdf",
+    epigraph: {
+      text: "To him that overcometh will I grant to sit with me in my throne, even as I also overcame, and am set down with my Father in his throne.",
+      reference: "Revelation 3:21",
+    },
+    summary:
+      "We need to know that not all the children of God are overcomers, and that salvation is only the door to the higher purposes the Lord has for us. For example, only the overcomers will reign with Christ over the nations in the millennial kingdom. This book teaches you the details of this important subject.",
+    chapters: [
+      "The overcomers and salvation",
+      "The overcomers and the cross",
+      "The overcomers and the world",
+      "The overcomers and works",
+      "The overcomers and justice",
+      "The overcomers and the Church",
+      "The overcomers and the Judgment Seat of Christ",
+    ],
+  },
+  {
+    slug: "os-vencedores-e-o-reino-milenar",
+    title: "Os Vencedores e o Reino Milenar",
+    lang: "pt",
+    originalSlug: "los-vencedores-y-el-reino-milenial",
+    year: 1999,
+    pages: 247,
+    cover: "/portadas/os-vencedores-e-o-reino-milenar.jpg",
+    pdf: "/libros/os-vencedores-e-o-reino-milenar.pdf",
+    summary:
+      "É preciso saber que nem todos os filhos de Deus são vencedores, e que a salvação é apenas a porta para os propósitos mais altos que o Senhor nos reserva. Por exemplo, somente os vencedores reinarão com Cristo sobre as nações no reino milenar. Este livro ensina os detalhes desse importante tema.",
+    chapters: [
+      "Os vencedores e a salvação",
+      "Os vencedores e a cruz",
+      "Os vencedores e o mundo",
+      "Os vencedores e as obras",
+      "Os vencedores e a justiça",
+      "Os vencedores e a Igreja",
+      "Os vencedores e o tribunal de Cristo",
+    ],
+  },
   {
     slug: "efesios-el-misterio-de-cristo-revelado",
     title: "Efesios",
@@ -317,10 +403,15 @@ const BOOK_ENTRIES: Book[] = [
   },
 ];
 
-// Display order: books ready to read first, newest to oldest; upcoming books last.
-// Ties fall back to alphabetical title so the order never depends on how entries are typed.
+// Display order: books ready to read first, Spanish before translations, newest to oldest;
+// upcoming books last. Ties fall back to alphabetical title so the order never depends on how
+// entries are typed.
+const LANG_ORDER = LANGUAGES.map((l) => l.code);
+
 export const BOOKS: Book[] = [...BOOK_ENTRIES].sort((a, b) => {
   if (Boolean(a.pdf) !== Boolean(b.pdf)) return a.pdf ? -1 : 1;
+  const byLang = LANG_ORDER.indexOf(bookLang(a)) - LANG_ORDER.indexOf(bookLang(b));
+  if (byLang !== 0) return byLang;
   const byYear = (b.year ?? 0) - (a.year ?? 0);
   return byYear !== 0 ? byYear : a.title.localeCompare(b.title, "es");
 });
@@ -330,3 +421,11 @@ export function getBook(slug: string): Book | undefined {
 }
 
 export const AVAILABLE_BOOKS = BOOKS.filter((b) => b.pdf);
+
+/** All editions of the same work (the original plus its translations), in language order. */
+export function getEditions(book: Book): Book[] {
+  const root = book.originalSlug ?? book.slug;
+  return BOOKS.filter((b) => (b.originalSlug ?? b.slug) === root).sort(
+    (a, b) => LANG_ORDER.indexOf(bookLang(a)) - LANG_ORDER.indexOf(bookLang(b)),
+  );
+}

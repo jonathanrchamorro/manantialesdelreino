@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { AUTHOR, AVAILABLE_BOOKS, BOOKS, SITE } from "@/data/books";
+import { AUTHOR, AVAILABLE_BOOKS, BOOKS, SITE, bookLang } from "@/data/books";
+import BookGrid from "@/components/BookGrid";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import BookActions from "@/components/BookActions";
 import VideoGallery from "@/components/VideoGallery";
 import { VIDEOS } from "@/data/videos";
 import { AmazonLogo, MailIcon, WhatsAppLogo, YouTubeLogo } from "@/components/Icons";
+
+const SPANISH_AVAILABLE = AVAILABLE_BOOKS.filter((b) => bookLang(b) === "es");
 
 export default function Home() {
   return (
@@ -34,7 +36,7 @@ export default function Home() {
               </div>
             </div>
             <div className="book-fan" aria-hidden="true">
-              {AVAILABLE_BOOKS.slice(0, 3).map((book) => (
+              {SPANISH_AVAILABLE.slice(0, 3).map((book) => (
                 <img key={book.slug} src={book.cover} alt="" />
               ))}
             </div>
@@ -48,31 +50,10 @@ export default function Home() {
               <h2>Libros</h2>
               <p>
                 {AVAILABLE_BOOKS.length} libros disponibles para leer en línea o descargar en PDF, sin registro y sin
-                costo.
+                costo. Algunos también en inglés y portugués.
               </p>
             </div>
-            <div className="book-grid">
-              {BOOKS.map((book) => (
-                <article key={book.slug} className="book-card">
-                  <Link href={`/libros/${book.slug}/`} className="book-cover-link" aria-label={book.title}>
-                    <img src={book.cover} alt={`Portada de ${book.title}`} loading="lazy" />
-                    {!book.pdf && <span className="badge">Próximamente</span>}
-                  </Link>
-                  <h3>
-                    <Link href={`/libros/${book.slug}/`}>{book.title}</Link>
-                  </h3>
-                  {book.subtitle && <p className="book-sub">{book.subtitle}</p>}
-                  {book.pdf && (
-                    <p className="book-meta">
-                      {book.year} · {book.pages} páginas · PDF
-                    </p>
-                  )}
-                  <div className="book-actions">
-                    <BookActions book={book} />
-                  </div>
-                </article>
-              ))}
-            </div>
+            <BookGrid books={BOOKS} />
           </div>
         </section>
 

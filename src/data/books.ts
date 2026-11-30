@@ -61,7 +61,7 @@ const BOOK_ENTRIES: Book[] = [
       reference: "1 Juan 5:20",
     },
     summary:
-      "La transformación moral del creyente comienza en la mente. A partir de la gracia y de la nueva ley escrita en los corazones, el autor expone cómo la renovación del entendimiento nos lleva a ser siervos de la justicia y sacrificios vivos para Dios, hasta alcanzar la humildad de Cristo.",
+      "En un hijo de Dios, la renovación del entendimiento se traduce en una nueva forma de pensar, de razonar; es decir, de llegar a poseer un intelecto totalmente iluminado por el Espíritu Santo. Como consecuencia, sus emociones experimentarán una rotunda transformación en la intimidad de su corazón; gozará de plena luz celestial en su conciencia, y, además, tomará decisiones correctas y sanas, conforme la voluntad de Dios.",
     chapters: [
       "La gracia",
       "La mente en la tradición del pueblo hebreo",
@@ -85,7 +85,7 @@ const BOOK_ENTRIES: Book[] = [
       reference: "Revelation 3:21",
     },
     summary:
-      "We need to know that not all the children of God are overcomers, and that salvation is only the door to the higher purposes the Lord has for us. For example, only the overcomers will reign with Christ over the nations in the millennial kingdom. This book teaches you the details of this important subject.",
+      "Behind the religious appearance that surrounds us, camouflaged under the veil of an ancestral evangelical culture, there is an unquestionable spiritual reality, a sphere from which God is confronting us and taking us out. The Word of God is inviting us so that by the Spirit of God, we know what is revealed about that spiritual reality; and whoever gets to know it and live it, will soon be converted into a winner against the superficial orientations of the religious appearance.",
     chapters: [
       "The overcomers and salvation",
       "The overcomers and the cross",
@@ -106,7 +106,7 @@ const BOOK_ENTRIES: Book[] = [
     cover: "/portadas/os-vencedores-e-o-reino-milenar.jpg",
     pdf: "/libros/os-vencedores-e-o-reino-milenar.pdf",
     summary:
-      "É preciso saber que nem todos os filhos de Deus são vencedores, e que a salvação é apenas a porta para os propósitos mais altos que o Senhor nos reserva. Por exemplo, somente os vencedores reinarão com Cristo sobre as nações no reino milenar. Este livro ensina os detalhes desse importante tema.",
+      "Por trás da aparência religiosa que nos cerca, camuflada sob o véu de uma antiga cultura evangélica, há uma inquestionável realidade espiritual, uma esfera da qual Deus está nos confrontando e nos atraindo para fora. A Palavra de Deus nos convida, pelo Espírito de Deus, a conhecer o que é revelado sobre essa realidade espiritual; e quem vier a conhecê-la e vivê-la, logo se tornará um vencedor contra as orientações superficiais da aparência religiosa.",
     chapters: [
       "Os vencedores e a salvação",
       "Os vencedores e a cruz",

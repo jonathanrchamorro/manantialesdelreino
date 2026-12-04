@@ -702,6 +702,48 @@ p {
   text-overflow: ellipsis;
 }
 
+.reader-bar {
+  flex-wrap: nowrap;
+}
+
+.night-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.night-toggle:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.night-toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.night-toggle[aria-pressed="true"]:hover {
+  background: var(--accent-hover);
+  color: var(--on-accent);
+}
+
+.night-toggle:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .reader-frame {
   flex: 1;
   width: 100%;
@@ -754,14 +796,15 @@ body:has(.reader) .whatsapp-float {
     flex-basis: 100%;
   }
 
-  .reader-title {
-    flex-basis: 100%;
-  }
 }
 
 @media (max-width: 480px) {
   .container {
     padding: 0 16px;
+  }
+
+  .hide-sm {
+    display: none;
   }
 
   .nav a {

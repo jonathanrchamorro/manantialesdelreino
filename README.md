@@ -15,6 +15,11 @@ pnpm build     # genera la carpeta out/ (HTML estático listo para publicar)
 La página "Leer" usa el visor oficial de PDF.js (v6.5.438, versión *legacy* para celulares antiguos), copiado en
 `public/pdfjs/` desde https://github.com/mozilla/pdf.js/releases. Para actualizarlo, reemplazar esa carpeta con
 `build/` y `web/` del zip nuevo (sin los archivos `.map`, `debugger.*` ni el PDF de ejemplo).
+La configuración (español, sin herramientas de edición) vive en `src/components/Reader.tsx`.
+
+El botón **Lectura nocturna** usa los colores de página de PDF.js (`forcePageColors`): el papel pasa a azul muy oscuro
+y el texto a gris claro, también en las páginas escaneadas. La elección se guarda en el navegador (`reader:night`) y al
+cambiarla el visor se reinicia en la misma página.
 
 ## Agregar un libro
 

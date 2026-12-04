@@ -1,15 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { THEME_STORAGE_KEY as STORAGE_KEY } from "@/lib/theme";
-
-type Theme = "light" | "dark";
-
-function currentTheme(): Theme {
-  const explicit = document.documentElement.dataset.theme;
-  if (explicit === "light" || explicit === "dark") return explicit;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
+import { THEME_STORAGE_KEY as STORAGE_KEY, currentTheme, type Theme } from "@/lib/theme";
 
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<Theme | null>(null);

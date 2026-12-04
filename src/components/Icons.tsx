@@ -63,6 +63,12 @@ export const ZoomOutIcon = ({ size = 18 }: IconProps) => (
 );
 
 // Brand marks (shapes from Simple Icons, CC0). Kept in their brand colors.
+export const MoonIcon = ({ size = 18 }: IconProps) => (
+  <svg {...base(size)}>
+    <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+  </svg>
+);
+
 export const YouTubeLogo = ({ size = 28 }: IconProps) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
     <path

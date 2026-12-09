@@ -23,9 +23,10 @@
   --focus: var(--accent);
   --gradient: radial-gradient(90% 80% at 92% 100%, rgba(120, 214, 192, 0.9) 0%, rgba(120, 214, 192, 0) 62%),
     linear-gradient(140deg, #06302a 0%, #0b4f45 42%, #13705f 72%, #2f9c86 100%);
-  /* Pebbled leather over the gradients, like the cover of a bound book: an embossed relief lit from the
-     top left, blended with soft-light (see each background-blend-mode). */
-  --leather: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='l' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.08' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.4' lighting-color='rgb(150,150,150)'%3E%3CfeDistantLight azimuth='235' elevation='50'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E");
+  /* Crazed old leather over the gradients, like the cover of a worn book: the mid-level contours of two
+     noise channels cross into a network of thin cracks, plus a finer layer of hairline cracks. Blended with
+     soft-light (see each background-blend-mode). */
+  --leather: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.022' numOctaves='4' seed='8' stitchTiles='stitch'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='table' tableValues='0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0'/%3E%3CfeFuncG type='table' tableValues='0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0'/%3E%3C/feComponentTransfer%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.75 0.5 0 0 0' result='big'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.05' numOctaves='3' seed='15' stitchTiles='stitch'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='table' tableValues='0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0'/%3E%3C/feComponentTransfer%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.4 0 0 0 0'/%3E%3CfeMerge%3E%3CfeMergeNode/%3E%3CfeMergeNode in='big'/%3E%3C/feMerge%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
   --reader-bg: #e3ece8;
   --shadow-book: 0 1px 2px rgba(4, 30, 26, 0.1), 0 18px 34px -14px rgba(4, 30, 26, 0.45);
   --shadow-lift: 0 30px 60px -22px rgba(2, 24, 20, 0.6);
@@ -881,23 +882,45 @@ p {
   color: var(--brand);
 }
 
-.book-sub {
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--ink-soft);
-}
-
 .book-meta {
   font-size: 13px;
   font-weight: 600;
   color: var(--brand);
 }
 
+/* Year and pages on the left, the read and download icons on the right; the icons drop below on narrow cards. */
+.book-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.book-foot .book-meta {
+  flex: 1 1 88px;
+}
+
 .book-actions {
   display: flex;
-  gap: 10px;
-  margin-top: auto;
-  padding-top: 8px;
+  gap: 6px;
+}
+
+.book-actions .icon-btn {
+  width: 38px;
+  height: 38px;
+}
+
+/* The last icon sits at the card's right edge: its tooltip opens leftward so it never overflows the page. */
+.book-actions .icon-btn:last-child::after {
+  left: auto;
+  right: 0;
+  translate: 0 4px;
+}
+
+.book-actions .icon-btn:last-child:hover::after,
+.book-actions .icon-btn:last-child:focus-visible::after {
+  translate: 0 0;
 }
 
 /* Round icon button; its label shows in a tooltip on hover and keyboard focus (data-tip). */

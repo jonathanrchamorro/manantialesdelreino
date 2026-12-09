@@ -101,15 +101,16 @@ export default function BookGrid({ books }: { books: Book[] }) {
                 <h3>
                   <Link href={`/libros/${book.slug}/`}>{book.title}</Link>
                 </h3>
-                {book.subtitle && <p className="book-sub">{book.subtitle}</p>}
                 {book.pdf && (
-                  <p className="book-meta">
-                    {book.year} · {book.pages} páginas · PDF
-                  </p>
+                  <div className="book-foot">
+                    <p className="book-meta">
+                      {book.year} · {book.pages} páginas
+                    </p>
+                    <div className="book-actions">
+                      <BookActions book={book} compact />
+                    </div>
+                  </div>
                 )}
-                <div className="book-actions">
-                  <BookActions book={book} compact />
-                </div>
               </article>
             );
           })}

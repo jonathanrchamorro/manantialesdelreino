@@ -69,9 +69,6 @@ export default function Home() {
               </Link>
             </div>
           </div>
-          <p className="hero-signature" aria-hidden="true">
-            <RevealText text={AUTHOR.name} by="char" delay={700} />
-          </p>
         </section>
 
         <section id="libros" className="section" aria-labelledby="library-title">
@@ -241,6 +238,9 @@ export default function Home() {
               </div>
             </div>
           </div>
+          <p className="about-signature" aria-hidden="true">
+            <RevealText text={AUTHOR.name} by="char" delay={150} />
+          </p>
         </section>
 
         <section id="contacto" className="section contact" aria-labelledby="contact-title">

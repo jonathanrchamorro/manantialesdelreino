@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { type Book, type BookLang, LANGUAGES, bookLang } from "@/data/books";
 import { BOOK_SEARCH_EVENT, bookMatches } from "@/lib/bookSearch";
+import { revealDelay } from "@/lib/reveal";
 import BookActions from "./BookActions";
 import { SearchIcon } from "./Icons";
 
@@ -44,9 +45,7 @@ export default function BookGrid({ books }: { books: Book[] }) {
     })).filter((o) => o.count > 0),
   ];
   const trimmed = query.trim();
-  const visible = books.filter(
-    (b) => (filter === "all" || bookLang(b) === filter) && bookMatches(b, trimmed),
-  );
+  const visible = books.filter((b) => (filter === "all" || bookLang(b) === filter) && bookMatches(b, trimmed));
   const clear = () => {
     setQuery("");
     setFilter("all");
@@ -54,7 +53,7 @@ export default function BookGrid({ books }: { books: Book[] }) {
 
   return (
     <>
-      <div className="library-toolbar">
+      <div className="library-toolbar" data-reveal="up" style={revealDelay(200)}>
         <div className="book-filter" role="group" aria-label="Filtrar libros por idioma">
           {options.map((o) => (
             <button
@@ -95,10 +94,11 @@ export default function BookGrid({ books }: { books: Book[] }) {
         </div>
       ) : (
         <div className="book-grid">
-          {visible.map((book) => {
+          {visible.map((book, i) => {
             const lang = LANGUAGES.find((l) => l.code === bookLang(book));
             return (
-              <article key={book.slug} className="book-card">
+              // Cards entering together appear one after another, left to right along a row of five.
+              <article key={book.slug} className="book-card" data-reveal="up" style={revealDelay((i % 5) * 80)}>
                 <Link href={`/libros/${book.slug}/`} className="book-cover-link" aria-label={book.title}>
                   <img src={book.cover} alt={`Portada de ${book.title}`} loading="lazy" />
                   {!book.pdf && <span className="badge">Próximamente</span>}

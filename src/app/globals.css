@@ -422,8 +422,9 @@ p {
   object-fit: cover;
 }
 
+/* --spread and --tilt grow while the page scrolls, opening the fan (see "Reveal on scroll"). */
 .hero-cover:nth-child(1) {
-  transform: translate(22%, 4%) rotate(-9deg);
+  transform: translate(calc(22% - var(--spread)), 4%) rotate(calc(-9deg - var(--tilt)));
 }
 
 .hero-cover:nth-child(2) {
@@ -432,11 +433,11 @@ p {
 }
 
 .hero-cover:nth-child(3) {
-  transform: translate(-22%, 6%) rotate(8deg);
+  transform: translate(calc(-22% + var(--spread)), 6%) rotate(calc(8deg + var(--tilt)));
 }
 
 .hero-cover:nth-child(1):hover {
-  transform: translate(22%, 0) rotate(-6deg);
+  transform: translate(calc(22% - var(--spread)), 0) rotate(calc(-6deg - var(--tilt)));
 }
 
 .hero-cover:nth-child(2):hover {
@@ -444,10 +445,16 @@ p {
 }
 
 .hero-cover:nth-child(3):hover {
-  transform: translate(-22%, 2%) rotate(5deg);
+  transform: translate(calc(-22% + var(--spread)), 2%) rotate(calc(5deg + var(--tilt)));
 }
 
-.hero-inner > .btn {
+.hero-search-slot {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.hero-cta {
   margin-top: 56px;
 }
 
@@ -572,15 +579,15 @@ p {
   border-top: 1px solid var(--rule);
 }
 
-/* Title, a slot where the cover appears on hover, and the summary. */
+/* Cover, title and summary; the cover straightens when the row is hovered. */
 .recent-row {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1fr);
+  grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr);
   gap: 24px 48px;
   align-items: center;
-  padding: 44px 0;
+  padding: 36px 0;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -594,8 +601,20 @@ p {
   transition: opacity 0.3s;
 }
 
-.recent-row h3 {
+.recent-cover {
   grid-column: 1;
+  grid-row: 1;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  box-shadow: var(--shadow-book);
+  transform: rotate(-4deg);
+  transition: transform 0.35s ease;
+}
+
+.recent-row h3 {
+  grid-column: 2;
   grid-row: 1;
   font-size: clamp(32px, 3.4vw, 50px);
   line-height: 1.02;
@@ -612,19 +631,6 @@ p {
   position: absolute;
   inset: 0;
   z-index: 2;
-}
-
-.recent-cover {
-  grid-column: 2;
-  grid-row: 1;
-  width: 100%;
-  aspect-ratio: 2 / 3;
-  object-fit: cover;
-  border-radius: 10px;
-  box-shadow: var(--shadow-book);
-  opacity: 0;
-  transform: rotate(-7deg) scale(0.9);
-  transition: opacity 0.25s, transform 0.35s ease;
 }
 
 .recent-text {
@@ -656,20 +662,11 @@ p {
 
 .recent-row:hover .recent-cover,
 .recent-row:focus-within .recent-cover {
-  opacity: 1;
-  transform: rotate(-7deg) scale(1);
+  transform: rotate(0deg) scale(1.04);
 }
 
 .recent-row:hover .recent-link {
   color: var(--red);
-}
-
-/* Without a mouse there is no hover, so the covers stay visible. */
-@media (hover: none) {
-  .recent-cover {
-    opacity: 1;
-    transform: rotate(-5deg);
-  }
 }
 
 /* ---------- Verse band (red in both themes) ---------- */
@@ -1670,6 +1667,136 @@ body:has(.reader) .whatsapp-float {
   transform: translateY(-2px);
 }
 
+/* ---------- Reveal on scroll ----------
+   The script in src/lib/reveal.ts sets data-motion on <html> (only with JavaScript and without the
+   "reduce motion" preference) and marks each [data-reveal] element with data-shown when it scrolls into
+   view. Without data-motion everything is simply visible. */
+@property --spread {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
+@property --tilt {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+/* Text split by RevealText: each piece rises from behind an invisible edge, one after another. */
+.rw {
+  display: inline-block;
+  overflow-x: visible;
+  overflow-y: clip;
+  padding: 0.1em 0 0.16em;
+  margin: -0.1em 0 -0.16em;
+  vertical-align: top;
+}
+
+.rw > span,
+.rw-word {
+  display: inline-block;
+}
+
+.rw-word {
+  white-space: nowrap;
+}
+
+[data-motion] [data-reveal="words"] .rw > span {
+  translate: 0 130%;
+  transition: translate 1.1s cubic-bezier(0.16, 0.84, 0.3, 1);
+  transition-delay: calc(var(--delay, 0ms) + var(--i) * var(--step, 45ms));
+}
+
+[data-motion] [data-reveal="words"][data-shown] .rw > span {
+  translate: none;
+}
+
+/* Blocks rise and fade in. */
+[data-motion] [data-reveal="up"] {
+  transition: opacity 0.9s ease, translate 1s cubic-bezier(0.16, 0.84, 0.3, 1);
+  transition-delay: var(--delay, 0ms);
+}
+
+[data-motion] [data-reveal="up"]:not([data-shown]) {
+  opacity: 0;
+  translate: 0 32px;
+}
+
+/* Pictures come into focus. */
+[data-motion] [data-reveal="image"] {
+  transition: opacity 1s ease, filter 1.2s ease, scale 1.6s cubic-bezier(0.16, 0.84, 0.3, 1);
+  transition-delay: var(--delay, 0ms);
+}
+
+[data-motion] [data-reveal="image"]:not([data-shown]) {
+  opacity: 0;
+  filter: blur(16px);
+  scale: 1.08;
+}
+
+/* The big email is uncovered from left to right. The clip goes on the child: a fully clipped element
+   never counts as visible to IntersectionObserver, so it would never be marked as shown. */
+[data-motion] [data-reveal="wipe"] > * {
+  clip-path: inset(-10% -5% -10% 0);
+  transition: clip-path 1.4s cubic-bezier(0.65, 0, 0.35, 1);
+  transition-delay: var(--delay, 0ms);
+}
+
+[data-motion] [data-reveal="wipe"]:not([data-shown]) > * {
+  clip-path: inset(-10% 100% -10% 0);
+}
+
+/* Hero covers rise straight, then lean as they settle: the middle one first, then the sides. */
+[data-motion] .hero-covers .hero-cover {
+  transition: transform 0.35s ease, opacity 0.9s ease, translate 1.3s cubic-bezier(0.16, 0.84, 0.3, 1),
+    rotate 1.3s cubic-bezier(0.16, 0.84, 0.3, 1);
+  transition-delay: 0s, var(--d), var(--d), var(--d);
+}
+
+.hero-cover:nth-child(1) {
+  --d: 680ms;
+}
+
+.hero-cover:nth-child(2) {
+  --d: 560ms;
+}
+
+.hero-cover:nth-child(3) {
+  --d: 800ms;
+}
+
+[data-motion] .hero-covers:not([data-shown]) .hero-cover {
+  opacity: 0;
+  translate: 0 40%;
+}
+
+[data-motion] .hero-covers:not([data-shown]) .hero-cover:nth-child(1) {
+  rotate: 9deg;
+}
+
+[data-motion] .hero-covers:not([data-shown]) .hero-cover:nth-child(3) {
+  rotate: -8deg;
+}
+
+/* While the page scrolls, the side covers move apart and lean further. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .hero-covers {
+      animation: hero-spread linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 80vh;
+    }
+  }
+}
+
+@keyframes hero-spread {
+  to {
+    --spread: 34%;
+    --tilt: 5deg;
+  }
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1024px) {
   .about-head {
@@ -1763,13 +1890,6 @@ body:has(.reader) .whatsapp-float {
   .recent-cover {
     grid-column: 1;
     grid-row: 1 / span 2;
-    opacity: 1;
-    transform: none;
-  }
-
-  .recent-row:hover .recent-cover,
-  .recent-row:focus-within .recent-cover {
-    transform: none;
   }
 
   .recent-row h3 {
@@ -1868,7 +1988,7 @@ body:has(.reader) .whatsapp-float {
     margin-top: 48px;
   }
 
-  .hero-inner > .btn {
+  .hero-cta {
     margin-top: 44px;
   }
 

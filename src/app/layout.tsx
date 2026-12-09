@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Instrument_Serif, Mona_Sans } from "next/font/google";
 import { AUTHOR, SITE } from "@/data/books";
 import { themeInitScript } from "@/lib/theme";
+import { revealInitScript } from "@/lib/reveal";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import "./globals.css";
 
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es" className={`${instrumentSerif.variable} ${monaSans.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: revealInitScript }} />
       </head>
       <body>
         {children}

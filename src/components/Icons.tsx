@@ -83,21 +83,6 @@ export const ArrowRightIcon = ({ size = 18 }: IconProps) => (
   </svg>
 );
 
-export const GlobeIcon = ({ size = 18 }: IconProps) => (
-  <svg {...base(size)}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M3 12h18" />
-    <path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z" />
-  </svg>
-);
-
-// A spring drop: the site's mark, next to its name in the header and footer.
-export const DropIcon = ({ size = 22 }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M12 2.5c-.3 0-.6.15-.8.4C9.4 5.2 5 10.9 5 14.6 5 18.7 8.1 22 12 22s7-3.3 7-7.4c0-3.7-4.4-9.4-6.2-11.7a1 1 0 0 0-.8-.4zm-2.6 12.1c.5 0 .9.4.9.9 0 1.2.9 2.1 2.1 2.1a.9.9 0 1 1 0 1.8 3.9 3.9 0 0 1-3.9-3.9c0-.5.4-.9.9-.9z" />
-  </svg>
-);
-
 export const YouTubeLogo = ({ size = 28 }: IconProps) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
     <path

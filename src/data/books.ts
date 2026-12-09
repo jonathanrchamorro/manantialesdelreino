@@ -543,7 +543,7 @@ export const AVAILABLE_BOOKS = BOOKS.filter((b) => b.pdf);
 
 // Latest additions, shown in "Recién agregados" on the home page, newest first.
 // Update this list whenever new books are added; it must hold exactly RECENT_COUNT slugs.
-const RECENT_COUNT = 4; // one full row of the four-column "Recién agregados" grid
+const RECENT_COUNT = 4; // the home page shows four rows; the first three books also lean in the hero
 const RECENT_SLUGS = [
   "el-fantasma-de-sodoma-en-la-cosmovision-revelada",
   "el-inefable-y-eterno-regalo-de-dios",

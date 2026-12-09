@@ -70,3 +70,7 @@ in the repo; checks are a local `wrangler dev` run against a mocked analytics AP
   as zero visits and could be saved for good; now an error) and A3 (a failed KV write turned the page into a 503; now
   logged, the data is shown and the daily run retries). A4 (one unsaved month blocks the year) left as designed.
   RED 10/13, GREEN 13/13.
+- L12 (2026-12-09): RDD review of the whole branch (471658e..e0bae68) approved and acknowledged (lineage
+  review-2beaa85faf3606a5). Four non-blocking advisories, left as follow-ups: a month whose window is empty (the first
+  millisecond of a month) gets no entry when its batch fails; the tests depend on their order; batches of months are
+  fetched one after another; a failing refresh with stale data retries Cloudflare on every view (no backoff).

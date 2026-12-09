@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { type Book, type BookLang, LANGUAGES, bookLang } from "@/data/books";
-import { BOOK_SEARCH_EVENT, bookMatches } from "@/lib/bookSearch";
+import { bookMatches } from "@/lib/bookSearch";
 import { revealDelay } from "@/lib/reveal";
 import BookActions from "./BookActions";
 import { SearchIcon } from "./Icons";
@@ -21,19 +21,13 @@ export default function BookGrid({ books }: { books: Book[] }) {
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    // A search typed in the hero arrives as an event, or as ?q= when the page was reloaded.
+    // A link to /?q=<text> opens the home page with the library already filtered.
     const initial = new URLSearchParams(window.location.search).get("q");
     if (initial) {
       setQuery(initial);
       // Drop ?q= once read, so clearing the search and reloading shows every book.
       window.history.replaceState(null, "", window.location.pathname + window.location.hash);
     }
-    const onSearch = (event: Event) => {
-      setQuery((event as CustomEvent<string>).detail);
-      setFilter("all");
-    };
-    window.addEventListener(BOOK_SEARCH_EVENT, onSearch);
-    return () => window.removeEventListener(BOOK_SEARCH_EVENT, onSearch);
   }, []);
 
   const options: { value: Filter; label: string; count: number }[] = [
@@ -114,7 +108,7 @@ export default function BookGrid({ books }: { books: Book[] }) {
                   </p>
                 )}
                 <div className="book-actions">
-                  <BookActions book={book} />
+                  <BookActions book={book} compact />
                 </div>
               </article>
             );

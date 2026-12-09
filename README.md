@@ -29,7 +29,7 @@ cambiarla el visor se reinicia en la misma página.
    (en el mismo archivo) y quitar el último, de modo que queden cuatro.
 4. `pnpm build` y volver a publicar.
 
-La búsqueda (la de la portada y la de la biblioteca) encuentra un libro por su título, subtítulo, reseña o capítulos,
+La búsqueda de la biblioteca encuentra un libro por su título, subtítulo, reseña o capítulos,
 sin importar tildes ni mayúsculas. También funciona con un enlace: `https://manantialesdelreino.com/?q=profecía`.
 
 ## Agregar una enseñanza en video

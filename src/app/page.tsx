@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { AUTHOR, AVAILABLE_BOOKS, BOOKS, RECENT_BOOKS, SITE, bookLang } from "@/data/books";
 import BookGrid from "@/components/BookGrid";
-import HeroSearch from "@/components/HeroSearch";
 import RevealText from "@/components/RevealText";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -53,9 +52,6 @@ export default function Home() {
               {AVAILABLE_BOOKS.length} libros de estudio bíblico de {AUTHOR.name} para leer en línea y descargar sin
               costo.
             </p>
-            <div className="hero-search-slot" data-reveal="up" style={revealDelay(480)}>
-              <HeroSearch />
-            </div>
             <div className="hero-covers" data-reveal="covers">
               {HERO_BOOKS.map((book) => (
                 <Link key={book.slug} href={`/libros/${book.slug}/`} className="hero-cover">

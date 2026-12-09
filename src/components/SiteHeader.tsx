@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SITE } from "@/data/books";
+import { DropIcon } from "./Icons";
 import ThemeToggle from "./ThemeToggle";
 
 export default function SiteHeader() {
@@ -7,6 +8,7 @@ export default function SiteHeader() {
     <header className="site-header">
       <div className="container">
         <Link href="/" className="brand">
+          <DropIcon />
           {SITE.name}
         </Link>
         <nav className="nav" aria-label="Principal">

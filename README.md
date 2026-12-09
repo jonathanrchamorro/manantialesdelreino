@@ -25,7 +25,12 @@ cambiarla el visor se reinicia en la misma página.
 
 1. Copiar el PDF a `public/libros/<slug>.pdf` y la portada a `public/portadas/<slug>.jpg`.
 2. Agregar (o completar) la entrada en `src/data/books.ts`. Un libro sin `pdf` se muestra como "Próximamente".
-3. `pnpm build` y volver a publicar.
+3. Para mostrarlo en "Recién agregados" de la página principal, poner su slug al principio de `RECENT_SLUGS`
+   (en el mismo archivo) y quitar el último, de modo que queden cuatro.
+4. `pnpm build` y volver a publicar.
+
+La búsqueda (la de la portada y la de la biblioteca) encuentra un libro por su título, subtítulo, reseña o capítulos,
+sin importar tildes ni mayúsculas. También funciona con un enlace: `https://manantialesdelreino.com/?q=profecía`.
 
 ## Agregar una enseñanza en video
 

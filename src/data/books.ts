@@ -541,6 +541,21 @@ export function getBook(slug: string): Book | undefined {
 
 export const AVAILABLE_BOOKS = BOOKS.filter((b) => b.pdf);
 
+// Latest additions, shown in "Recién agregados" on the home page, newest first.
+// Update this list whenever new books are added.
+const RECENT_SLUGS = [
+  "el-fantasma-de-sodoma-en-la-cosmovision-revelada",
+  "el-inefable-y-eterno-regalo-de-dios",
+  "rescatada-del-infierno",
+  "la-iglesia-de-jesucristo-en-la-historia-y-en-la-profecia",
+];
+
+export const RECENT_BOOKS: Book[] = RECENT_SLUGS.map((slug) => {
+  const book = getBook(slug);
+  if (!book) throw new Error(`RECENT_SLUGS lists an unknown book: ${slug}`);
+  return book;
+});
+
 /** All editions of the same work (the original plus its translations), in language order. */
 export function getEditions(book: Book): Book[] {
   const root = book.originalSlug ?? book.slug;

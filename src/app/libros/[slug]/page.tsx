@@ -33,8 +33,9 @@ export default async function BookPage({ params }: { params: Promise<Params> }) 
             <ArrowLeftIcon /> Todos los libros
           </Link>
           <div className="detail-grid">
-            <div className="detail-cover">
-              <img src={book.cover} alt={`Portada de ${book.title}`} />
+            <div className="detail-cover arch-panel">
+              <img className="arch-backdrop" src={book.cover} alt="" />
+              <img className="arch-cover" src={book.cover} alt={`Portada de ${book.title}`} />
             </div>
             <div className="detail-text">
               <p className="kicker">{AUTHOR.name}</p>

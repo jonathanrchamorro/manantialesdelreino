@@ -31,6 +31,27 @@ cambiarla el visor se reinicia en la misma página.
 
 Agregar el video (id de YouTube, título y fecha) en `src/data/videos.ts`. El primero de la lista es el que aparece en el reproductor grande.
 
+## Estadísticas privadas
+
+Arcadio ve las visitas en `https://manantialesdelreino.com/estadisticas/<clave>/`. La página muestra las visitas y
+páginas vistas de los últimos 30 días, las visitas por mes, los países y los libros más vistos. Los datos se leen de
+Cloudflare Web Analytics. Un programa pequeño (`worker/`) atiende solo `/estadisticas/*`; el resto del sitio sigue
+siendo estático. Con una clave equivocada se ve la página normal de "no encontrada".
+
+Configuración, una sola vez, después de publicar:
+
+1. En Cloudflare, *My Profile → API Tokens → Create Token → Custom token*: permiso *Account → Account Analytics →
+   Read*, limitado a esta cuenta. Copiar el token.
+2. `npx wrangler@4 secret put CF_API_TOKEN` y pegar el token.
+3. `openssl rand -hex 16` genera una clave; `npx wrangler@4 secret put STATS_KEY` y pegarla. El enlace de Arcadio es
+   `https://manantialesdelreino.com/estadisticas/<esa clave>/`. Para cambiar el enlace, poner otra clave.
+
+Para probar en local con datos reales: poner `STATS_KEY=...` y `CF_API_TOKEN=...` en `.dev.vars` (no se sube a git),
+`pnpm build` y `npx wrangler@4 dev`, y abrir `http://localhost:8787/estadisticas/<clave>/`. Pruebas:
+`node --test worker/stats.test.mjs`.
+
+Cloudflare no cuenta las visitas desde Europa en su plan gratuito.
+
 ## Publicar
 
 Publicado en Cloudflare Workers como archivos estáticos (gratis y sin límite de visitas), configuración en

@@ -71,7 +71,12 @@ async function fetchMonths(env, pending, now, summaries) {
       const summary = j === -1 ? emptySummary() : fetched[j];
       summaries.set(monthKey(m), summary);
       if (isSettled(m, now)) {
-        await env.STATS.put(`month:${monthKey(m)}`, JSON.stringify(summary));
+        try {
+          await env.STATS.put(`month:${monthKey(m)}`, JSON.stringify(summary));
+        } catch (error) {
+          // The numbers are still good to show; the daily run tries to save the month again.
+          console.error(`Saving ${monthKey(m)} failed:`, error instanceof Error ? error.message : error);
+        }
       } else {
         recent.set(monthKey(m), { at: now.getTime(), summary });
       }

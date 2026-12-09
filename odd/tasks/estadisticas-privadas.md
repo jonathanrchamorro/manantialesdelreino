@@ -57,9 +57,16 @@ in the repo; checks are a local `wrangler dev` run against a mocked analytics AP
   que cloudflare lo permite y poner como graficos de vistas y eso barritas". Answer to the retention question:
   "Guardar el histórico (Recomendado)".
 - L8: Months are UTC calendar months, so the `date` dimension's days line up with them. Wrangler 4.172 accepts a KV
-  binding without an id and creates the namespace on deploy (checked with --dry-run).
+  binding without an id (checked with --dry-run); creating the namespace on the first deploy is confirmed at T5.
 - L9: T6 design. Daily cron (0 12 * * *) instead of monthly, so a failed run is retried the next day. A month is saved
   6 hours after it ends; a month that started before the oldest readable day (175 days) and was never saved is shown as
   missing instead of partial. Book views are stored by slug and titled when rendered. Invalid ?anio/?mes falls back to
   the current month; changing the year in the form resets the month to "Todo el año". Unverified until the real token:
   the `date` dimension, plus L4's countryName and requestHost_in.
+- L10: Risk for a5a8726: item 2 (the token and the key guard stay in this Worker) and item 5 (the deployment gains a KV
+  namespace and a cron trigger). Independent verification launched.
+- L11 (2026-12-09): verification of a5a8726: no blockers, S1-S9 pass; four advisories. Fixed A1 (mes 0 or 13 rolled
+  into the next or previous year instead of falling back to the current month), A2 (a 200 with missing fields was read
+  as zero visits and could be saved for good; now an error) and A3 (a failed KV write turned the page into a 503; now
+  logged, the data is shown and the daily run retries). A4 (one unsaved month blocks the year) left as designed.
+  RED 10/13, GREEN 13/13.

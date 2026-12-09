@@ -107,5 +107,8 @@ export async function fetchSummaries(env, windows) {
   }
   const account = body.data?.viewer?.accounts?.[0];
   if (!account) throw new Error("GraphQL Analytics API: the account was not found");
+  // A missing field would read as a month without visits and could be saved for good, so it is an error instead.
+  const missing = windows.flatMap((_, i) => [`m${i}d`, `m${i}c`, `m${i}p`]).filter((alias) => !Array.isArray(account[alias]));
+  if (missing.length) throw new Error(`GraphQL Analytics API: incomplete response (${missing.join(", ")})`);
   return windows.map((_, i) => summarize(account, i));
 }

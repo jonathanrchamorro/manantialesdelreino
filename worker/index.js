@@ -47,7 +47,8 @@ function parseSelection(params, now) {
   if (!/^\d{4}$/.test(year) || Number(year) < FIRST_MONTH.year || Number(year) > current.year) return current;
   if (month === "todo") return { year: Number(year), month: null };
   const chosen = { year: Number(year), month: Number(month) };
-  return /^\d{1,2}$/.test(month) && isAvailable(chosen, now) ? chosen : current;
+  const isMonth = /^\d{1,2}$/.test(month) && chosen.month >= 1 && chosen.month <= 12;
+  return isMonth && isAvailable(chosen, now) ? chosen : current;
 }
 
 export default {

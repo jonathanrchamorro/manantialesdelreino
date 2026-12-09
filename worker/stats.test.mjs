@@ -295,3 +295,37 @@ test("a country name that isn't text doesn't break the page", async (t) => {
     globalThis.fetch = realFetch;
   }
 });
+
+test("month 0 or 13 isn't a month: it falls back to the current month", async (t) => {
+  at(t, Date.parse("2027-02-10T12:01:00Z"));
+  const fresh = makeEnv();
+  for (const query of ["?anio=2026&mes=13", "?anio=2027&mes=0", "?anio=2027&mes=00"]) {
+    const { html } = await page(fresh, query);
+    assert.match(html, /<option value="2" selected>Febrero<\/option>/, query);
+  }
+});
+
+test("an incomplete answer from Cloudflare is not saved as a month without visits", async (t) => {
+  at(t, Date.parse("2027-03-10T12:00:00Z"));
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({ data: { viewer: { accounts: [{}] } } });
+  const fresh = makeEnv();
+  try {
+    const { response } = await page(fresh);
+    assert.equal(response.status, 503);
+    assert.equal(fresh.STATS.store.size, 0);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("if saving the history fails, the page still shows the numbers", async (t) => {
+  at(t, Date.parse("2027-01-05T12:00:00Z"));
+  const fresh = makeEnv();
+  fresh.STATS.put = async () => {
+    throw new Error("KV write failed");
+  };
+  const { response, html } = await page(fresh, "?anio=2026&mes=12");
+  assert.equal(response.status, 200);
+  assert.equal(total(html, "visits"), 7);
+});

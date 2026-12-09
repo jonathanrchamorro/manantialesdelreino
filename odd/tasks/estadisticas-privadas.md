@@ -97,3 +97,8 @@ in the repo; checks are a local `wrangler dev` run against a mocked analytics AP
   from daily 12:00 UTC to hourly: today's 12:00 run had passed, and Dec 1 (8 days old, still complete) would likely
   be sampled before tomorrow's run; hourly also retries a failed run an hour later. A run with nothing missing makes
   no API call.
+- L16 (2026-12-09): the user granted review of everything on main (471658e..2bf0163: redesign, stats page, hourly
+  save). Lineage review-e18b5f7a4c7dd2ad, lenses resilience and reliability: approved and acknowledged. Non-blocking:
+  R4-cold-isolate-503-with-saved-history (history.js: if Cloudflare fails on a fresh isolate the page is a 503 although
+  the saved days could be shown), R3-no-backoff-on-stale-refresh (same as L14), R3-test-order-dependence (tests share
+  the in-memory cache; documented in the file header).

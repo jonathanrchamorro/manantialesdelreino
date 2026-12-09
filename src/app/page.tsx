@@ -128,15 +128,6 @@ export default function Home() {
                 Juan 4:14
               </cite>
             </blockquote>
-            <img
-              className="verse-photo"
-              src="/img/portada-manantial.jpg"
-              alt=""
-              width={1800}
-              height={1200}
-              loading="lazy"
-              data-reveal="image"
-            />
           </div>
         </section>
 

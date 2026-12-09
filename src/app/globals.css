@@ -697,16 +697,6 @@ p {
   color: rgba(255, 255, 255, 0.88);
 }
 
-.verse-photo {
-  width: min(100%, 620px);
-  margin: 64px auto 0;
-  aspect-ratio: 3 / 2;
-  object-fit: cover;
-  border-radius: 20px;
-  box-shadow: var(--shadow-lift);
-  transform: rotate(-2deg);
-}
-
 /* ---------- Library: language tabs, search and grid ---------- */
 .library-toolbar {
   display: flex;
@@ -1965,10 +1955,6 @@ body:has(.reader) .whatsapp-float {
 
   .verse-band {
     padding: 150px 0 130px;
-  }
-
-  .verse-photo {
-    margin-top: 48px;
   }
 
   .library-toolbar {

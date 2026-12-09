@@ -1,18 +1,14 @@
 // The site is static assets; this Worker runs only for /estadisticas/* (see run_worker_first in wrangler.jsonc).
 // It serves Arcadio's private stats page at /estadisticas/<STATS_KEY>/ and answers anything else there with the
-// site's normal 404 page, so a wrong link looks like any missing page.
+// site's normal 404 page, so a wrong link looks like any missing page. A daily cron trigger saves finished months.
 //
 // Secrets (set with `wrangler secret put`): STATS_KEY, the secret part of the link; CF_API_TOKEN, a Cloudflare API
-// token that can only read account analytics. Variable: CF_ACCOUNT_ID.
+// token that can only read account analytics. Variable: CF_ACCOUNT_ID. KV namespace: STATS, the monthly history.
 
-import { loadStats } from "./analytics.js";
+import { FIRST_MONTH, currentMonth, isAvailable, loadMonths, monthKey, saveFinishedMonths } from "./history.js";
 import { renderStatsPage, renderUnavailablePage } from "./page.js";
 
 const STATS_PATH = /^\/estadisticas\/([^/]+)\/?$/;
-
-// Stats are cached in the isolate for a few minutes, so reloading the page doesn't query Cloudflare every time.
-const CACHE_MS = 10 * 60 * 1000;
-let cached = null;
 
 async function sha256(text) {
   return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -32,11 +28,26 @@ function htmlResponse(html, status) {
     status,
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "cache-control": "private, no-store",
+      // no-transform also keeps Cloudflare from adding its analytics beacon, so viewing the stats isn't a visit.
+      "cache-control": "private, no-store, no-transform",
       "x-robots-tag": "noindex, nofollow",
       "referrer-policy": "no-referrer",
     },
   });
+}
+
+/**
+ * The period chosen with ?anio=2026&mes=11 (a month) or ?anio=2026&mes=todo (the whole year). Anything else, or a
+ * month without data yet, shows the current month.
+ */
+function parseSelection(params, now) {
+  const current = currentMonth(now);
+  const year = params.get("anio") ?? "";
+  const month = params.get("mes") ?? "";
+  if (!/^\d{4}$/.test(year) || Number(year) < FIRST_MONTH.year || Number(year) > current.year) return current;
+  if (month === "todo") return { year: Number(year), month: null };
+  const chosen = { year: Number(year), month: Number(month) };
+  return /^\d{1,2}$/.test(month) && isAvailable(chosen, now) ? chosen : current;
 }
 
 export default {
@@ -49,15 +60,30 @@ export default {
       return env.ASSETS.fetch(request);
     }
 
-    const now = Date.now();
-    if (!cached || now - cached.at > CACHE_MS) {
-      try {
-        cached = { at: now, stats: await loadStats(env, new Date(now)) };
-      } catch (error) {
-        console.error("Stats query failed:", error instanceof Error ? error.message : error);
-        return htmlResponse(renderUnavailablePage(), 503);
-      }
+    const now = new Date();
+    const selection = parseSelection(url.searchParams, now);
+    const year = Array.from({ length: 12 }, (_, i) => ({ year: selection.year, month: i + 1 }));
+    let loaded;
+    try {
+      loaded = await loadMonths(
+        env,
+        year.filter((m) => isAvailable(m, now)),
+        now,
+      );
+    } catch (error) {
+      console.error("Stats query failed:", error instanceof Error ? error.message : error);
+      return htmlResponse(renderUnavailablePage(), 503);
     }
-    return htmlResponse(renderStatsPage(cached.stats), 200);
+    const html = renderStatsPage({
+      now,
+      updatedAt: loaded.updatedAt,
+      selection,
+      months: year.map((m) => ({ ...m, available: isAvailable(m, now), summary: loaded.summaries.get(monthKey(m)) ?? null })),
+    });
+    return htmlResponse(html, 200);
+  },
+
+  async scheduled(controller, env) {
+    await saveFinishedMonths(env, new Date(controller.scheduledTime));
   },
 };

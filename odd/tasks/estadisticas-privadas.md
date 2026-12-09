@@ -16,6 +16,15 @@ in the repo; checks are a local `wrangler dev` run against a mocked analytics AP
   a wrong or missing key shows the site's normal 404 page.
 - S4: Every other path keeps being served as static assets, without invoking the Worker (free and unlimited).
 - S5: Publishing happens only after the user's explicit yes (standing rule: deploy only after an explicit yes).
+- S6: Monthly history with year and month filters: "puedes dejar ahi el historico de visitas por mes osea poner
+  filtros  d emes ano si es que cloudflare lo permite". Cloudflare keeps about six months, so each month's summary is
+  saved in Cloudflare KV; the user chose "Guardar el histórico (Recomendado)". History starts in November 2026.
+- S7: Bar charts: "poner como graficos de vistas y eso barritas" (visits per month for the selected year, and visits
+  per day for the selected month).
+- S8: The countries and books lists follow the selected period (a month or a whole year).
+- S9: Fixes from the verification and review: the stats page is not counted by Web Analytics (no-transform), the
+  Cloudflare request has a timeout, an expired cache is served when a refresh fails, the cache expiry is tested, a
+  non-text country does not break the page, and the README states the Node version for the tests.
 
 ## Tasks
 
@@ -26,6 +35,7 @@ in the repo; checks are a local `wrangler dev` run against a mocked analytics AP
 | T3 | S1-S4 | inline | done (mocked API) | RED: module missing; GREEN: 5/5 in node --test worker/stats.test.mjs; wrangler dev: static 200, wrong key 404, right key without token 503 |
 | T4 | S3 | user | pending | the user creates the read-only token and sets the secrets; real query validates countryName and requestHost_in |
 | T5 | S5 | inline, after a yes | pending | live check of the link and of a static page |
+| T6 | S6-S9 | inline | done | RED: 8/10 failing on the old code; GREEN: 10/10 in node --test worker/stats.test.mjs; wrangler dev: static paths unchanged, KV binding loads, stats path reaches the API call; samples checked on mobile and desktop |
 
 ## Log
 
@@ -41,3 +51,15 @@ in the repo; checks are a local `wrangler dev` run against a mocked analytics AP
   settles both. Cloudflare's free Web Analytics excludes visitors from the EEA, the UK and Switzerland; the page says so.
 - L5: Risk: item 2 (a secret link guards the page and the Worker holds an API token) and item 5 (the deployment gains a
   Worker script). Independent verification required.
+- L6 (2026-12-09): verification of 858018e: no blockers, S1-S5 pass; five advisories. RDD review of 858018e approved
+  and acknowledged (lineage review-c4667ab411af9471), five non-blocking advisories.
+- L7 (2026-12-09, user, verbatim): "puedes dejar ahi el historico de visitas por mes osea poner filtros  d emes ano si es
+  que cloudflare lo permite y poner como graficos de vistas y eso barritas". Answer to the retention question:
+  "Guardar el histórico (Recomendado)".
+- L8: Months are UTC calendar months, so the `date` dimension's days line up with them. Wrangler 4.172 accepts a KV
+  binding without an id and creates the namespace on deploy (checked with --dry-run).
+- L9: T6 design. Daily cron (0 12 * * *) instead of monthly, so a failed run is retried the next day. A month is saved
+  6 hours after it ends; a month that started before the oldest readable day (175 days) and was never saved is shown as
+  missing instead of partial. Book views are stored by slug and titled when rendered. Invalid ?anio/?mes falls back to
+  the current month; changing the year in the form resets the month to "Todo el año". Unverified until the real token:
+  the `date` dimension, plus L4's countryName and requestHost_in.

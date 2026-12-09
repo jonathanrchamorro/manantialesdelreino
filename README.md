@@ -33,10 +33,15 @@ Agregar el video (id de YouTube, título y fecha) en `src/data/videos.ts`. El pr
 
 ## Estadísticas privadas
 
-Arcadio ve las visitas en `https://manantialesdelreino.com/estadisticas/<clave>/`. La página muestra las visitas y
-páginas vistas de los últimos 30 días, las visitas por mes, los países y los libros más vistos. Los datos se leen de
-Cloudflare Web Analytics. Un programa pequeño (`worker/`) atiende solo `/estadisticas/*`; el resto del sitio sigue
-siendo estático. Con una clave equivocada se ve la página normal de "no encontrada".
+Arcadio ve las visitas en `https://manantialesdelreino.com/estadisticas/<clave>/`. Arriba elige año y mes (o "Todo el
+año"); la página muestra las visitas y páginas vistas del período, columnas con las visitas de cada mes del año y de
+cada día del mes, los países y los libros más vistos. Tocar la columna de un mes muestra ese mes. Con una clave
+equivocada se ve la página normal de "no encontrada".
+
+Los datos se leen de Cloudflare Web Analytics, que guarda unos seis meses. Para no perder el historial, el resumen de
+cada mes terminado se guarda en Cloudflare KV (`STATS`, se crea solo en la primera publicación) y una tarea diaria
+(12:00 UTC) guarda los meses que falten. El historial empieza en noviembre de 2026. Un programa pequeño (`worker/`)
+atiende solo `/estadisticas/*`; el resto del sitio sigue siendo estático.
 
 Configuración, una sola vez, después de publicar:
 
@@ -47,8 +52,8 @@ Configuración, una sola vez, después de publicar:
    `https://manantialesdelreino.com/estadisticas/<esa clave>/`. Para cambiar el enlace, poner otra clave.
 
 Para probar en local con datos reales: poner `STATS_KEY=...` y `CF_API_TOKEN=...` en `.dev.vars` (no se sube a git),
-`pnpm build` y `npx wrangler@4 dev`, y abrir `http://localhost:8787/estadisticas/<clave>/`. Pruebas:
-`node --test worker/stats.test.mjs`.
+`pnpm build` y `npx wrangler@4 dev`, y abrir `http://localhost:8787/estadisticas/<clave>/`. Pruebas (Node 22.18 o
+más nuevo): `node --test worker/stats.test.mjs`.
 
 Cloudflare no cuenta las visitas desde Europa en su plan gratuito.
 

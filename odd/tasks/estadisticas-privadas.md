@@ -85,3 +85,8 @@ in the repo; checks are a local `wrangler dev` run against a mocked analytics AP
   sampled, countries, books } } }; only the cron writes; the page adds up saved days and reads only unsaved days (usually
   today) from Cloudflare; sampled days are flagged on the page. Also, EU visitors are counted on this account (France,
   Ireland, Netherlands, Germany appear), so the note saying Europe is excluded was false and was removed.
+- L14 (2026-12-09): the user granted review of the whole branch (471658e..a906f91). Lineage review-38d14bd46cfb45cd,
+  lenses resilience and reliability: approved and acknowledged. One non-blocking warning (R4-stale-retry-no-backoff,
+  worker/history.js): while Cloudflare is down, every page view after the 10-minute window retries and may wait up to
+  the 10 s timeout before showing the last numbers. Accepted as later work: only Arcadio opens the page. Next: T5,
+  deploy after the user's yes.

@@ -194,12 +194,13 @@ function layout(title, body) {
  * @param {{
  *   now: Date,
  *   updatedAt: Date | null,
+ *   incomplete?: boolean,
  *   selection: { year: number, month: number | null },
  *   months: { year: number, month: number, available: boolean,
  *     summary: import("./history.js").MonthSummary | null }[],
  * }} view the twelve months of the selected year
  */
-export function renderStatsPage({ now, updatedAt, selection, months }) {
+export function renderStatsPage({ now, updatedAt, incomplete = false, selection, months }) {
   const current = currentMonth(now);
   const chosen = selection.month ? months[selection.month - 1] : null;
   const summary = chosen ? chosen.summary : combine(months.map((m) => m.summary));
@@ -207,11 +208,13 @@ export function renderStatsPage({ now, updatedAt, selection, months }) {
   const ongoing = chosen ? chosen.year === current.year && chosen.month === current.month : selection.year === current.year;
   const missing = months.filter((m) => m.available && !m.summary).map((m) => MONTH_NAMES[m.month - 1].toLowerCase());
 
-  const updated = updatedAt
-    ? `<p>Actualizado el ${escapeHtml(
-        new Intl.DateTimeFormat("es-CO", { dateStyle: "long", timeStyle: "short", timeZone: TIME_ZONE }).format(updatedAt),
-      )} (hora de Colombia)</p>`
-    : "";
+  const updated = incomplete
+    ? `<p>Cloudflare no respondió: se muestran los días ya guardados, sin los más recientes.</p>`
+    : updatedAt
+      ? `<p>Actualizado el ${escapeHtml(
+          new Intl.DateTimeFormat("es-CO", { dateStyle: "long", timeStyle: "short", timeZone: TIME_ZONE }).format(updatedAt),
+        )} (hora de Colombia)</p>`
+      : "";
   const totals = summary
     ? `<div class="totals">
       <div class="total"><strong data-total="visits">${format(summary.visits)}</strong><span>visitas</span></div>

@@ -113,15 +113,19 @@ function summarize(days) {
 
 /**
  * Summaries of the given months, by "YYYY-MM": saved days from KV plus the rest from Cloudflare. A month with no saved
- * day and none Cloudflare can still read is null. Throws when Cloudflare fails and there is nothing to fall back on.
+ * day and none Cloudflare can still read is null. When Cloudflare fails, a month keeps the last numbers read in this
+ * isolate or, without them, only its saved days (`incomplete` is then true); it throws only when no month has any.
  * @param {Month[]} months available months (see isAvailable)
  * @param {Date} now
- * @returns {Promise<{ summaries: Map<string, MonthSummary | null>, updatedAt: Date | null }>}
+ * @returns {Promise<{ summaries: Map<string, MonthSummary | null>, updatedAt: Date | null, incomplete: boolean }>}
  */
 export async function loadMonths(env, months, now) {
   const records = await Promise.all(months.map((m) => readRecord(env, m)));
   const live = new Map();
   const wanted = [];
+  // Months whose unsaved days Cloudflare didn't answer for, with no earlier numbers to use instead.
+  const unread = new Set();
+  let failure = null;
   months.forEach((m, i) => {
     const key = monthKey(m);
     const unsaved = daysOf(m, now).filter((day) => !records[i].days[day] && isReadable(day, now));
@@ -150,24 +154,28 @@ export async function loadMonths(env, months, now) {
       live.set(w.key, entry);
     });
   } catch (error) {
-    // Days already read keep their last numbers; without them there is nothing honest to show.
+    // Days already read keep their last numbers; months without them show only their saved days.
     for (const w of wanted) {
       const stale = recent.get(w.key);
-      if (!stale) throw error;
-      live.set(w.key, stale);
+      if (stale) live.set(w.key, stale);
+      else unread.add(w.key);
     }
+    failure = error;
     console.error("Stats refresh failed, showing the last numbers:", error instanceof Error ? error.message : error);
   }
 
   const summaries = new Map();
   months.forEach((m, i) => {
     const key = monthKey(m);
-    const known = daysOf(m, now).some((day) => records[i].days[day] || isReadable(day, now));
+    const saved = daysOf(m, now).some((day) => records[i].days[day]);
+    const known = saved || (!unread.has(key) && daysOf(m, now).some((day) => isReadable(day, now)));
     // Saved days win over the same days read again from Cloudflare.
     summaries.set(key, known ? summarize({ ...live.get(key)?.days, ...records[i].days }) : null);
   });
+  // Without saved days or earlier numbers for any month there is nothing honest to show.
+  if (unread.size && ![...summaries.values()].some(Boolean)) throw failure;
   const times = [...live.values()].map((entry) => entry.at);
-  return { summaries, updatedAt: times.length ? new Date(Math.min(...times)) : null };
+  return { summaries, updatedAt: times.length ? new Date(Math.min(...times)) : null, incomplete: unread.size > 0 };
 }
 
 /**

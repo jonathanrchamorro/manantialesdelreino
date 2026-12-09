@@ -408,3 +408,34 @@ test("days saved before the sample check are read again while they are recent", 
   await cron(fresh, NOW);
   assert.deepEqual(JSON.parse(fresh.STATS.store.get("month:2026-12")).days["2026-12-03"].countries, { CO: 4 });
 });
+
+test("when Cloudflare fails on a fresh start, the page shows the saved days and says the latest are missing", async (t) => {
+  // A month no other test has read, so there are no earlier numbers in memory to fall back on.
+  at(t, Date.parse("2028-05-20T15:00:00Z"));
+  const fresh = makeEnv();
+  const saved = { visits: 3, pageViews: 4, sampled: false, sampleInterval: 1, countries: { CO: 3 }, books: {} };
+  fresh.STATS.store.set("month:2028-05", JSON.stringify({ days: { "2028-05-10": saved } }));
+  apiFails = true;
+  try {
+    const month = await page(fresh);
+    assert.equal(month.response.status, 200);
+    assert.equal(total(month.html, "visits"), 3);
+    assert.equal(listItems(month.html, "paises").length, 1);
+    assert.match(month.html, /Cloudflare no respondió/);
+    assert.doesNotMatch(month.html, /Actualizado el/);
+
+    // In the whole year, months without saved days show no data instead of zeros.
+    const year = await page(fresh, "?anio=2028&mes=todo");
+    assert.equal(year.response.status, 200);
+    assert.equal(monthBars(year.html)["2028-05"], 3);
+    assert.equal(monthBars(year.html)["2028-04"], null);
+  } finally {
+    apiFails = false;
+  }
+  assert.equal(fresh.STATS.store.size, 1);
+
+  // Once Cloudflare answers again, the notice goes away.
+  const again = await page(fresh);
+  assert.equal(again.response.status, 200);
+  assert.doesNotMatch(again.html, /Cloudflare no respondió/);
+});

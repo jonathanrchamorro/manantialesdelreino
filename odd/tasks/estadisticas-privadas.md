@@ -110,3 +110,9 @@ in the repo; checks are a local `wrangler dev` run against a mocked analytics AP
   largest one; a saved day whose interval is not 1 (sampled, or saved before this field existed) is read again every
   hour while it is less than 10 days old; the cron moves to minute 17. RED 2 new tests, GREEN 15/15; local real-data
   run: December complete (interval 1, countries CA CO DE NL US), November 4 days sampled.
+- L18 (2026-12-09): the user granted review of the sampling fix (lineage review-695303ba0dd48567): approved and
+  acknowledged. Warnings: the cold-isolate 503 again, no backoff while Cloudflare fails, and the redesign's book search
+  has no tests. The user then asked: "sí, arreglá lo de mostrar lo guardado si Cloudflare falla". Fix (T9): when
+  Cloudflare fails and a month has no earlier numbers in memory, it shows only its saved days and the header says
+  "Cloudflare no respondió: se muestran los días ya guardados, sin los más recientes."; months without saved days show
+  no data; a 503 only when no month has anything. RED 1 new test, GREEN 16/16.

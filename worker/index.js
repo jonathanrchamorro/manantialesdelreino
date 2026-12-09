@@ -78,6 +78,7 @@ export default {
     const html = renderStatsPage({
       now,
       updatedAt: loaded.updatedAt,
+      incomplete: loaded.incomplete,
       selection,
       months: year.map((m) => ({ ...m, available: isAvailable(m, now), summary: loaded.summaries.get(monthKey(m)) ?? null })),
     });

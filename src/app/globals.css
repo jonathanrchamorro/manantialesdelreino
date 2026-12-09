@@ -877,8 +877,11 @@ p {
   color: var(--brand);
 }
 
-/* Year and pages on the left, the read and download icons on the right; the icons drop below on narrow cards. */
+/* Year and pages on the left, the read and download icons on the right; the icons drop below on narrow cards.
+   Cards in a grid row stretch to the same height and this row sits at the bottom, so it lines up across the row
+   whatever the title's length. */
 .book-foot {
+  margin-top: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

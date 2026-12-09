@@ -224,7 +224,6 @@ export default function Home() {
                 <img src={AUTHOR.photo} alt={`Retrato de ${AUTHOR.name}`} width={872} height={1028} />
               </figure>
               <div className="about-text" data-reveal="up" style={revealDelay(150)}>
-                <p className="about-name">{AUTHOR.name}</p>
                 <p className="about-bio">{AUTHOR.bio}</p>
                 <div className="actions">
                   <Link href="#libros" className="btn btn-primary btn-dot">

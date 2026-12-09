@@ -13,6 +13,7 @@ const SITE = "https://manantialesdelreino.com";
 const PAGE = `/estadisticas/${KEY}/`;
 const NOW = Date.parse("2026-12-09T15:00:00Z");
 const MINUTE = 60_000;
+const HOUR = 3_600_000;
 const DAY = 86_400_000;
 
 const FANTASMA = "/libros/el-fantasma-de-sodoma-en-la-cosmovision-revelada/";
@@ -57,6 +58,8 @@ function makeEnv(overrides = {}) {
 
 let apiCalls = [];
 let apiFails = false;
+// When true, the fake answers the per-country and per-path fields with a sample, as Cloudflare sometimes does under load.
+let breakdownSampled = false;
 
 /**
  * Answers each aliased rumPageloadEventsAdaptiveGroups field by aggregating EVENTS inside its datetime window, grouped
@@ -81,7 +84,9 @@ function answer(query) {
         count: 0,
         sum: { visits: 0 },
         dimensions: values,
-        ...(withInterval && { avg: { sampleInterval: e.sampled ? 10 : 1 } }),
+        ...(withInterval && {
+          avg: { sampleInterval: e.sampled || (breakdownSampled && dimensions.length > 1) ? 10 : 1 },
+        }),
       };
       group.count += e.views;
       group.sum.visits += e.visits;
@@ -124,7 +129,7 @@ function recordTotals(store, month) {
   return [days.reduce((n, d) => n + d.visits, 0), days.reduce((n, d) => n + d.pageViews, 0)];
 }
 const savedDays = (store, month) => Object.keys(JSON.parse(store.get(`month:${month}`)).days).sort();
-const cron = (env, time) => worker.scheduled({ scheduledTime: time, cron: "0 * * * *" }, env, { waitUntil() {} });
+const cron = (env, time) => worker.scheduled({ scheduledTime: time, cron: "17 * * * *" }, env, { waitUntil() {} });
 const listItems = (html, section) => {
   const part = html.split(`id="${section}"`)[1]?.split("</section>")[0] ?? "";
   return [...part.matchAll(/<span class="label">([^<]+)<\/span>\s*<span class="value">([\d.]+)/g)].map((m) => [m[1], Number(m[2])]);
@@ -362,4 +367,44 @@ test("an incomplete answer from Cloudflare is an error, and no day is saved from
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test("a day Cloudflare answered with a sample is saved again while it can still come back complete", async (t) => {
+  const fresh = makeEnv();
+  at(t, NOW);
+  breakdownSampled = true;
+  try {
+    await cron(fresh, NOW);
+  } finally {
+    breakdownSampled = false;
+  }
+  const december = () => JSON.parse(fresh.STATS.store.get("month:2026-12")).days;
+  assert.equal(december()["2026-12-03"].sampled, true);
+
+  // An hour later the answer is complete: the sampled December days (2 to 8) are read again; November's sampled days
+  // are more than ten days old and stay as they are.
+  at(t, NOW + HOUR);
+  await cron(fresh, NOW + HOUR);
+  assert.equal(apiCalls.length, 1);
+  assert.match(apiCalls[0].query, /datetime_geq: "2026-12-02T00:00:00.000Z", datetime_lt: "2026-12-09T00:00:00.000Z"/);
+  assert.doesNotMatch(apiCalls[0].query, /2026-11/);
+  assert.equal(december()["2026-12-03"].sampled, false);
+  assert.deepEqual(december()["2026-12-03"].countries, { CO: 4 });
+  assert.deepEqual(recordTotals(fresh.STATS.store, "2026-12"), [7, 17]);
+
+  // Complete days are not read again, nor sampled days too old to improve (November 25 and 28).
+  at(t, NOW + 2 * HOUR);
+  await cron(fresh, NOW + 2 * HOUR);
+  assert.equal(apiCalls.length, 0);
+  assert.equal(JSON.parse(fresh.STATS.store.get("month:2026-11")).days["2026-11-25"].sampled, true);
+});
+
+test("days saved before the sample check are read again while they are recent", async (t) => {
+  const fresh = makeEnv();
+  // A December record as the first version saved it: no sample interval, and the countries lost to a sample.
+  const old = { days: { "2026-12-03": { visits: 4, pageViews: 7, sampled: false, countries: {}, books: {} } } };
+  fresh.STATS.store.set("month:2026-12", JSON.stringify(old));
+  at(t, NOW);
+  await cron(fresh, NOW);
+  assert.deepEqual(JSON.parse(fresh.STATS.store.get("month:2026-12")).days["2026-12-03"].countries, { CO: 4 });
 });

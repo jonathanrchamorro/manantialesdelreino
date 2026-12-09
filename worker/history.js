@@ -16,6 +16,9 @@ const DAY_MS = 86_400_000;
 const RETENTION_MS = 175 * DAY_MS;
 // A finished day is saved once Cloudflare has surely received all of its page loads.
 const SETTLE_MS = 6 * 3_600_000;
+// Cloudflare keeps a day complete for about nine days. Until a day is this old, a saved day that came from a sample (or
+// was saved before sample intervals were recorded) is read again, in case the next answer is complete.
+const RETRY_MS = 10 * DAY_MS;
 const FRESH_MS = 10 * 60_000;
 const MONTHS_PER_REQUEST = 3;
 
@@ -58,6 +61,12 @@ export function isAvailable(m, now) {
 const dayStart = (day) => Date.parse(`${day}T00:00:00Z`);
 const isReadable = (day, now) => dayStart(day) >= now.getTime() - RETENTION_MS;
 const isSettled = (day, now) => now.getTime() >= dayStart(day) + DAY_MS + SETTLE_MS;
+const isExact = (saved) => saved?.sampleInterval === 1;
+/** A finished day Cloudflare can still read, not saved yet or saved from a sample that may still improve. */
+const needsSaving = (record, day, now) =>
+  isSettled(day, now) &&
+  isReadable(day, now) &&
+  (!record.days[day] || (!isExact(record.days[day]) && now.getTime() < dayStart(day) + RETRY_MS));
 
 /** The days of a month that can have data by `now` (from FIRST_DAY to today), as "YYYY-MM-DD". */
 function daysOf(m, now) {
@@ -161,7 +170,10 @@ export async function loadMonths(env, months, now) {
   return { summaries, updatedAt: times.length ? new Date(Math.min(...times)) : null };
 }
 
-/** Saves every finished day Cloudflare can still read and KV doesn't have yet. Run every hour by the cron trigger. */
+/**
+ * Saves every finished day Cloudflare can still read and KV doesn't have yet, and saves again recent days that came from
+ * a sample. Run every hour by the cron trigger.
+ */
 export async function saveFinishedDays(env, now) {
   const months = [];
   for (let n = ordinal(FIRST_MONTH); n <= ordinal(currentMonth(now)); n++) months.push(fromOrdinal(n));
@@ -169,7 +181,7 @@ export async function saveFinishedDays(env, now) {
   const records = await Promise.all(candidates.map((m) => readRecord(env, m)));
   const pending = [];
   candidates.forEach((m, i) => {
-    const missing = daysOf(m, now).filter((day) => isSettled(day, now) && isReadable(day, now) && !records[i].days[day]);
+    const missing = daysOf(m, now).filter((day) => needsSaving(records[i], day, now));
     if (missing.length === 0) return;
     const from = new Date(dayStart(missing[0]));
     const to = new Date(dayStart(missing[missing.length - 1]) + DAY_MS);

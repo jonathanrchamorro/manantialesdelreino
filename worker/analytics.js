@@ -1,7 +1,8 @@
 // Reads the site's numbers per day from Cloudflare Web Analytics through the GraphQL Analytics API.
 // Dataset: rumPageloadEventsAdaptiveGroups, where `count` is page views and `sum.visits` is visits (a page view that
-// came from another website or a direct link). After about a week Cloudflare keeps only a sample of each day
-// (avg.sampleInterval above 1); its numbers are then estimates, so such days are marked as sampled.
+// came from another website or a direct link). After about a week Cloudflare keeps only a sample of each day, and it may
+// also answer a query from a sample when it is busy (avg.sampleInterval above 1 in either case); those numbers are
+// estimates, so each day records the largest sample interval of its answers and is marked as sampled when above 1.
 
 import { getBook } from "../src/data/books.ts";
 
@@ -17,6 +18,7 @@ const BOOK_PATH = /^\/libros\/([^/]+)\/(?:leer\/)?$/;
  *   visits: number,
  *   pageViews: number,
  *   sampled: boolean,
+ *   sampleInterval: number,
  *   countries: Record<string, number>,
  *   books: Record<string, number>,
  * }} DaySummary
@@ -25,7 +27,7 @@ const BOOK_PATH = /^\/libros\/([^/]+)\/(?:leer\/)?$/;
 
 /** @returns {DaySummary} */
 export function emptyDay() {
-  return { visits: 0, pageViews: 0, sampled: false, countries: {}, books: {} };
+  return { visits: 0, pageViews: 0, sampled: false, sampleInterval: 1, countries: {}, books: {} };
 }
 
 /** A GraphQL filter literal for the site's pages between two instants. All values are generated here, not input. */
@@ -41,8 +43,8 @@ function buildQuery(accountTag, windows) {
       const filter = rangeFilter(from, to);
       return [
         `m${i}d: rumPageloadEventsAdaptiveGroups(limit: 31, filter: ${filter}) { count sum { visits } avg { sampleInterval } dimensions { date } }`,
-        `m${i}c: rumPageloadEventsAdaptiveGroups(limit: ${ROWS}, filter: ${filter}) { sum { visits } dimensions { date countryName } }`,
-        `m${i}p: rumPageloadEventsAdaptiveGroups(limit: ${ROWS}, filter: ${filter}) { count dimensions { date requestPath } }`,
+        `m${i}c: rumPageloadEventsAdaptiveGroups(limit: ${ROWS}, filter: ${filter}) { sum { visits } avg { sampleInterval } dimensions { date countryName } }`,
+        `m${i}p: rumPageloadEventsAdaptiveGroups(limit: ${ROWS}, filter: ${filter}) { count avg { sampleInterval } dimensions { date requestPath } }`,
       ].join("\n      ");
     })
     .join("\n      ");
@@ -58,26 +60,31 @@ function buildQuery(accountTag, windows) {
 /** @returns {Record<string, DaySummary>} the days of one window that had page loads, by "YYYY-MM-DD" */
 function daysOf(account, i) {
   const days = {};
-  const day = (group) => (days[String(group.dimensions?.date ?? "")] ??= emptyDay());
+  // The day of a row, noting how sampled the row's answer was.
+  const day = (group) => {
+    const d = (days[String(group.dimensions?.date ?? "")] ??= emptyDay());
+    d.sampleInterval = Math.max(d.sampleInterval, Number(group.avg?.sampleInterval) || 1);
+    return d;
+  };
   for (const group of account[`m${i}d`]) {
     const d = day(group);
     d.visits += group.sum?.visits ?? 0;
     d.pageViews += group.count ?? 0;
-    d.sampled ||= (group.avg?.sampleInterval ?? 1) > 1;
   }
   for (const group of account[`m${i}c`]) {
     const visits = group.sum?.visits ?? 0;
-    if (visits <= 0) continue;
     const countries = day(group).countries;
+    if (visits <= 0) continue;
     const country = String(group.dimensions?.countryName ?? "");
     countries[country] = (countries[country] ?? 0) + visits;
   }
   for (const group of account[`m${i}p`]) {
+    const books = day(group).books;
     const slug = BOOK_PATH.exec(String(group.dimensions?.requestPath ?? ""))?.[1];
     if (!slug || !getBook(slug)) continue;
-    const books = day(group).books;
     books[slug] = (books[slug] ?? 0) + (group.count ?? 0);
   }
+  for (const d of Object.values(days)) d.sampled = d.sampleInterval > 1;
   return days;
 }
 

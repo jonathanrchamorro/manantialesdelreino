@@ -12,8 +12,9 @@
   // the namespace on the first deploy and keeps using it.
   "kv_namespaces": [{ "binding": "STATS" }],
   // Every hour, save the finished days that aren't saved yet (worker/history.js). A run with nothing missing makes no
-  // API call, and a failed run is retried an hour later instead of a day later, before Cloudflare samples the day.
-  "triggers": { "crons": ["0 * * * *"] },
+  // API call, and a failed or sampled answer is retried an hour later, before Cloudflare samples the day for good.
+  // Minute 17, away from the top of the hour, when the analytics API is busiest and more likely to answer from a sample.
+  "triggers": { "crons": ["17 * * * *"] },
   // Cloudflare creates the DNS records and the HTTPS certificate for these hostnames.
   "routes": [
     { "pattern": "manantialesdelreino.com", "custom_domain": true },

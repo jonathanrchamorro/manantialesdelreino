@@ -102,3 +102,11 @@ in the repo; checks are a local `wrangler dev` run against a mocked analytics AP
   R4-cold-isolate-503-with-saved-history (history.js: if Cloudflare fails on a fresh isolate the page is a 503 although
   the saved days could be shown), R3-no-backoff-on-stale-refresh (same as L14), R3-test-order-dependence (tests share
   the in-memory cache; documented in the file header).
+- L17 (2026-12-09): the user loaded CF_API_TOKEN and STATS_KEY in production and sees the numbers. The first
+  production run (20:00 UTC) saved Nov 24-30 and Dec 1-8 with correct totals, but December's countries came back
+  empty and its book views mostly zero, while the same code run locally minutes later got them complete. Cause: the
+  per-country and per-path queries were answered from a sample (the run was at the top of the hour; only the per-day
+  query's sampleInterval was checked). Fix (T8): all three queries ask for avg { sampleInterval }; each day stores the
+  largest one; a saved day whose interval is not 1 (sampled, or saved before this field existed) is read again every
+  hour while it is less than 10 days old; the cron moves to minute 17. RED 2 new tests, GREEN 15/15; local real-data
+  run: December complete (interval 1, countries CA CO DE NL US), November 4 days sampled.

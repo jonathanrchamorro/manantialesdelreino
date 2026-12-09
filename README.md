@@ -47,7 +47,8 @@ Los datos se leen de Cloudflare Web Analytics, que guarda unos seis meses y, pas
 muestra de cada día (1 de cada 10 visitas), lo que vuelve aproximados los números chicos como los países. Por eso una
 tarea que corre cada hora guarda cada día terminado mientras todavía está completo, en Cloudflare KV (`STATS`, se crea
 solo en la primera publicación). La página arma cada mes con sus días guardados y pide a Cloudflare solo los que faltan
-(normalmente, el de hoy). El historial empieza el 24 de noviembre de 2026; esos primeros días ya venían muestreados y la
+(normalmente, el de hoy). Si Cloudflare responde con una muestra, por ejemplo cuando está muy ocupado, ese día se
+vuelve a pedir cada hora mientras tenga menos de diez días. El historial empieza el 24 de noviembre de 2026; esos primeros días ya venían muestreados y la
 página lo avisa. Un programa pequeño (`worker/`) atiende solo `/estadisticas/*`; el resto del sitio sigue siendo
 estático.
 

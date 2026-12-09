@@ -310,6 +310,26 @@ p {
   background: var(--grain), var(--gradient);
 }
 
+/* The forest spring photo, blended into the green and fading away toward the edges. */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/img/portada-manantial.jpg") center 35% / cover no-repeat;
+  mix-blend-mode: soft-light;
+  opacity: 0.85;
+  -webkit-mask-image: radial-gradient(130% 95% at 50% 28%, #000 40%, transparent 82%);
+  mask-image: radial-gradient(130% 95% at 50% 28%, #000 40%, transparent 82%);
+}
+
+/* A soft shadow keeps the white text readable over the tree trunks. */
+.hero-kicker,
+.hero h1,
+.hero-lead {
+  text-shadow: 0 1px 18px rgba(2, 24, 20, 0.55), 0 1px 3px rgba(2, 24, 20, 0.4);
+}
+
 /* The bottom of the hero melts into the page. */
 .hero::after {
   content: "";

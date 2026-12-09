@@ -45,62 +45,75 @@ export default async function BookPage({ params }: { params: Promise<Params> }) 
               <h1>
                 <RevealText text={book.title} delay={100} />
               </h1>
-              <div data-reveal="up" style={revealDelay(350)}>
-                {book.subtitle && <p className="detail-sub">{book.subtitle}</p>}
-                {editions.length > 1 && (
-                  <nav className="editions" aria-label="Ediciones en otros idiomas">
-                    <span>Disponible en:</span>
-                    {editions.map((e) =>
-                      e.slug === book.slug ? (
-                        <b key={e.slug} aria-current="page">
-                          {langLabel(e)}
-                        </b>
-                      ) : (
-                        <Link key={e.slug} href={`/libros/${e.slug}/`}>
-                          {langLabel(e)}
-                        </Link>
-                      ),
-                    )}
-                  </nav>
-                )}
-                {book.pdf && (
-                  <div className="facts">
+              {book.subtitle && (
+                <p className="detail-sub" data-reveal="up" style={revealDelay(300)}>
+                  {book.subtitle}
+                </p>
+              )}
+              {editions.length > 1 && (
+                <nav
+                  className="editions"
+                  aria-label="Ediciones en otros idiomas"
+                  data-reveal="up"
+                  style={revealDelay(350)}
+                >
+                  <span>Disponible en:</span>
+                  {editions.map((e) =>
+                    e.slug === book.slug ? (
+                      <b key={e.slug} aria-current="page">
+                        {langLabel(e)}
+                      </b>
+                    ) : (
+                      <Link key={e.slug} href={`/libros/${e.slug}/`}>
+                        {langLabel(e)}
+                      </Link>
+                    ),
+                  )}
+                </nav>
+              )}
+              {book.pdf && (
+                <div className="facts" data-reveal="up" style={revealDelay(350)}>
+                  <span>
+                    Año <b>{book.year}</b>
+                  </span>
+                  <span>
+                    Páginas <b>{book.pages}</b>
+                  </span>
+                  {book.isbn && (
                     <span>
-                      Año <b>{book.year}</b>
+                      ISBN <b>{book.isbn}</b>
                     </span>
-                    <span>
-                      Páginas <b>{book.pages}</b>
-                    </span>
-                    {book.isbn && (
-                      <span>
-                        ISBN <b>{book.isbn}</b>
-                      </span>
-                    )}
-                  </div>
-                )}
-                <p className="detail-summary">{book.summary}</p>
-                {!book.pdf && <p className="coming-soon">Próximamente disponible para leer y descargar.</p>}
-                {book.epigraph && (
-                  <blockquote className="epigraph">
-                    «{book.epigraph.text}»<cite>{book.epigraph.reference}</cite>
-                  </blockquote>
-                )}
-                {book.pdf && (
-                  <div className="hero-actions">
-                    <BookActions book={book} />
-                  </div>
-                )}
-                {book.chapters.length > 0 && (
-                  <section className="toc" aria-labelledby="toc-title">
-                    <h2 id="toc-title">Contenido</h2>
-                    <ol>
-                      {book.chapters.map((c) => (
-                        <li key={c}>{c}</li>
-                      ))}
-                    </ol>
-                  </section>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
+              <p className="detail-summary" data-reveal="up" style={revealDelay(400)}>
+                {book.summary}
+              </p>
+              {!book.pdf && (
+                <p className="coming-soon" data-reveal="up">
+                  Próximamente disponible para leer y descargar.
+                </p>
+              )}
+              {book.epigraph && (
+                <blockquote className="epigraph" data-reveal="up">
+                  «{book.epigraph.text}»<cite>{book.epigraph.reference}</cite>
+                </blockquote>
+              )}
+              {book.pdf && (
+                <div className="hero-actions" data-reveal="up" style={revealDelay(450)}>
+                  <BookActions book={book} />
+                </div>
+              )}
+              {book.chapters.length > 0 && (
+                <section className="toc" aria-labelledby="toc-title" data-reveal="up">
+                  <h2 id="toc-title">Contenido</h2>
+                  <ol>
+                    {book.chapters.map((c) => (
+                      <li key={c}>{c}</li>
+                    ))}
+                  </ol>
+                </section>
+              )}
             </div>
           </div>
         </div>

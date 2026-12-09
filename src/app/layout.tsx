@@ -24,8 +24,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // Matches the top of the red header.
-  themeColor: "#8e1a13",
+  // Matches the top of the emerald header.
+  themeColor: "#073a33",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

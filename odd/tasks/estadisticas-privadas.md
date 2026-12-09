@@ -116,3 +116,8 @@ in the repo; checks are a local `wrangler dev` run against a mocked analytics AP
   Cloudflare fails and a month has no earlier numbers in memory, it shows only its saved days and the header says
   "Cloudflare no respondió: se muestran los días ya guardados, sin los más recientes."; months without saved days show
   no data; a 503 only when no month has anything. RED 1 new test, GREEN 16/16.
+- L19 (2026-12-09): fallback review (lineage review-7307ac934bdac4a1) approved and acknowledged; warnings: a finished
+  day with no rows is saved as exact and never read again, and the book search has no tests. Production check after
+  the 20:17 UTC run: December 1-8 read again and complete (sample interval 1; countries CA, CO, DE, NL, US; 19 book
+  views; 63 visits), matching the local run. November stays approximate (Nov 30 read again, still sampled). T5 done:
+  the user loaded both secrets and sees the numbers on the live link.

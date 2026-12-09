@@ -207,19 +207,24 @@ export default function Home() {
 
         <section id="autor" className="section about" aria-labelledby="about-title">
           <div className="container">
-            <div className="about-head">
-              <p className="kicker" data-reveal="up">
-                Sobre el autor
-              </p>
-              <h2 id="about-title" className="display">
-                <RevealText text="Estudioso y expositor de la Palabra de Dios" />
-              </h2>
-            </div>
+            <p className="kicker about-kicker" data-reveal="up">
+              Sobre el autor
+            </p>
+          </div>
+          {/* The giant name is the section heading; screen readers get it whole instead of letter by letter. */}
+          <h2 id="about-title" className="about-signature">
+            <span className="sr-only">{AUTHOR.name}</span>
+            <span aria-hidden="true">
+              <RevealText text={AUTHOR.name} by="char" delay={100} />
+            </span>
+          </h2>
+          <div className="container">
             <div className="about-grid">
               <figure className="portrait" data-reveal="image">
                 <img src={AUTHOR.photo} alt={`Retrato de ${AUTHOR.name}`} width={872} height={1028} />
               </figure>
               <div className="about-text" data-reveal="up" style={revealDelay(150)}>
+                <p className="about-role">Estudioso y expositor de la Palabra de Dios</p>
                 <p className="about-bio">{AUTHOR.bio}</p>
                 <div className="actions">
                   <Link href="#libros" className="btn btn-primary btn-dot">
@@ -233,9 +238,6 @@ export default function Home() {
               </div>
             </div>
           </div>
-          <p className="about-signature" aria-hidden="true">
-            <RevealText text={AUTHOR.name} by="char" delay={150} />
-          </p>
         </section>
 
         <section id="contacto" className="section contact" aria-labelledby="contact-title">

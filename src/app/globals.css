@@ -483,14 +483,17 @@ p {
 }
 
 /* ---------- About the author ---------- */
+/* Kicker, the author's name in giant italics fading downward, then the portrait next to the role and bio. */
 .about {
   overflow-x: clip;
-  padding-bottom: 48px;
 }
 
-/* The author's name in giant italics closing the section, fading away downward. */
+.about-kicker {
+  text-align: center;
+}
+
 .about-signature {
-  margin-top: 96px;
+  margin-top: 12px;
   font-family: var(--font-display);
   font-style: italic;
   font-size: clamp(40px, 11.5vw, 178px);
@@ -499,22 +502,18 @@ p {
   text-align: center;
   white-space: nowrap;
   color: var(--brand-light);
-  opacity: 0.45;
-  -webkit-mask-image: linear-gradient(to bottom, #000 15%, transparent 95%);
-  mask-image: linear-gradient(to bottom, #000 15%, transparent 95%);
+  opacity: 0.5;
+  -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
   user-select: none;
-}
-
-.about-head {
-  padding-left: 33%;
 }
 
 .about-grid {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   gap: 64px;
-  align-items: end;
-  margin-top: 56px;
+  align-items: center;
+  margin-top: 32px;
 }
 
 .portrait {
@@ -529,8 +528,17 @@ p {
   border-radius: 20px;
 }
 
+.about-role {
+  max-width: 18ch;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 3.4vw, 48px);
+  line-height: 1.05;
+  color: var(--ink);
+}
+
 .about-bio {
   max-width: 34em;
+  margin-top: 24px;
   font-size: 21px;
   line-height: 1.55;
   color: var(--ink-body);
@@ -1823,10 +1831,6 @@ body:has(.reader) .whatsapp-float {
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1024px) {
-  .about-head {
-    padding-left: 0;
-  }
-
   .about-grid {
     gap: 40px;
   }

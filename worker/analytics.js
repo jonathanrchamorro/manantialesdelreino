@@ -1,31 +1,31 @@
-// Reads monthly summaries of the site from Cloudflare Web Analytics through the GraphQL Analytics API.
+// Reads the site's numbers per day from Cloudflare Web Analytics through the GraphQL Analytics API.
 // Dataset: rumPageloadEventsAdaptiveGroups, where `count` is page views and `sum.visits` is visits (a page view that
-// came from another website or a direct link). Cloudflare keeps about six months; history.js saves finished months.
+// came from another website or a direct link). After about a week Cloudflare keeps only a sample of each day
+// (avg.sampleInterval above 1); its numbers are then estimates, so such days are marked as sampled.
 
 import { getBook } from "../src/data/books.ts";
 
 const GRAPHQL_URL = "https://api.cloudflare.com/client/v4/graphql";
 const HOSTS = ["manantialesdelreino.com", "www.manantialesdelreino.com"];
 const TIMEOUT_MS = 10_000;
-// Enough for the page's top 15 in a single month and for a fair yearly total when months are added up.
-const COUNTRIES_KEPT = 50;
-const PATHS_READ = 500;
+// Rows for one month: its days times its countries, or times the site's paths. Far above what this site produces.
+const ROWS = 5000;
 const BOOK_PATH = /^\/libros\/([^/]+)\/(?:leer\/)?$/;
 
 /**
  * @typedef {{
  *   visits: number,
  *   pageViews: number,
- *   days: Record<string, number>,
- *   countries: { country: string, visits: number }[],
- *   books: { slug: string, views: number }[],
- * }} MonthSummary
- * `days` maps each UTC date ("2026-12-03") to its visits; `books` adds each book's page and its online reader.
+ *   sampled: boolean,
+ *   countries: Record<string, number>,
+ *   books: Record<string, number>,
+ * }} DaySummary
+ * `countries` maps a country code to its visits; `books` maps a book's slug to the views of its page and its reader.
  */
 
-/** @returns {MonthSummary} */
-export function emptySummary() {
-  return { visits: 0, pageViews: 0, days: {}, countries: [], books: [] };
+/** @returns {DaySummary} */
+export function emptyDay() {
+  return { visits: 0, pageViews: 0, sampled: false, countries: {}, books: {} };
 }
 
 /** A GraphQL filter literal for the site's pages between two instants. All values are generated here, not input. */
@@ -34,15 +34,15 @@ function rangeFilter(from, to) {
   return `{ requestHost_in: [${hosts}], datetime_geq: "${from.toISOString()}", datetime_lt: "${to.toISOString()}" }`;
 }
 
-/** Three aliased fields per window: visits and page views per day, visits per country, page views per path. */
+/** Three aliased fields per window, all by day: visits and page views, visits per country, page views per path. */
 function buildQuery(accountTag, windows) {
   const fields = windows
     .map(({ from, to }, i) => {
       const filter = rangeFilter(from, to);
       return [
-        `m${i}d: rumPageloadEventsAdaptiveGroups(limit: 31, filter: ${filter}) { count sum { visits } dimensions { date } }`,
-        `m${i}c: rumPageloadEventsAdaptiveGroups(limit: ${COUNTRIES_KEPT}, orderBy: [sum_visits_DESC], filter: ${filter}) { sum { visits } dimensions { countryName } }`,
-        `m${i}p: rumPageloadEventsAdaptiveGroups(limit: ${PATHS_READ}, orderBy: [count_DESC], filter: ${filter}) { count dimensions { requestPath } }`,
+        `m${i}d: rumPageloadEventsAdaptiveGroups(limit: 31, filter: ${filter}) { count sum { visits } avg { sampleInterval } dimensions { date } }`,
+        `m${i}c: rumPageloadEventsAdaptiveGroups(limit: ${ROWS}, filter: ${filter}) { sum { visits } dimensions { date countryName } }`,
+        `m${i}p: rumPageloadEventsAdaptiveGroups(limit: ${ROWS}, filter: ${filter}) { count dimensions { date requestPath } }`,
       ].join("\n      ");
     })
     .join("\n      ");
@@ -55,41 +55,39 @@ function buildQuery(accountTag, windows) {
 }`;
 }
 
-/** Page views of each book, adding its page and its online reader. Paths that aren't a known book are left out. */
-function bookViews(groups) {
-  const views = new Map();
-  for (const group of groups) {
+/** @returns {Record<string, DaySummary>} the days of one window that had page loads, by "YYYY-MM-DD" */
+function daysOf(account, i) {
+  const days = {};
+  const day = (group) => (days[String(group.dimensions?.date ?? "")] ??= emptyDay());
+  for (const group of account[`m${i}d`]) {
+    const d = day(group);
+    d.visits += group.sum?.visits ?? 0;
+    d.pageViews += group.count ?? 0;
+    d.sampled ||= (group.avg?.sampleInterval ?? 1) > 1;
+  }
+  for (const group of account[`m${i}c`]) {
+    const visits = group.sum?.visits ?? 0;
+    if (visits <= 0) continue;
+    const countries = day(group).countries;
+    const country = String(group.dimensions?.countryName ?? "");
+    countries[country] = (countries[country] ?? 0) + visits;
+  }
+  for (const group of account[`m${i}p`]) {
     const slug = BOOK_PATH.exec(String(group.dimensions?.requestPath ?? ""))?.[1];
     if (!slug || !getBook(slug)) continue;
-    views.set(slug, (views.get(slug) ?? 0) + (group.count ?? 0));
+    const books = day(group).books;
+    books[slug] = (books[slug] ?? 0) + (group.count ?? 0);
   }
-  return [...views].map(([slug, count]) => ({ slug, views: count }));
-}
-
-/** @returns {MonthSummary} */
-function summarize(account, i) {
-  const summary = emptySummary();
-  for (const group of account[`m${i}d`] ?? []) {
-    const visits = group.sum?.visits ?? 0;
-    const date = String(group.dimensions?.date ?? "");
-    summary.days[date] = (summary.days[date] ?? 0) + visits;
-    summary.visits += visits;
-    summary.pageViews += group.count ?? 0;
-  }
-  summary.countries = (account[`m${i}c`] ?? [])
-    .map((group) => ({ country: String(group.dimensions?.countryName ?? ""), visits: group.sum?.visits ?? 0 }))
-    .filter((c) => c.visits > 0);
-  summary.books = bookViews(account[`m${i}p`] ?? []);
-  return summary;
+  return days;
 }
 
 /**
- * Reads one summary per window in a single request.
+ * Reads the days of each window in a single request.
  * @param {{ CF_API_TOKEN?: string, CF_ACCOUNT_ID?: string }} env
  * @param {{ from: Date, to: Date }[]} windows
- * @returns {Promise<MonthSummary[]>}
+ * @returns {Promise<Record<string, DaySummary>[]>}
  */
-export async function fetchSummaries(env, windows) {
+export async function fetchDays(env, windows) {
   if (!env.CF_API_TOKEN || !/^[0-9a-f]{32}$/.test(env.CF_ACCOUNT_ID ?? "")) {
     throw new Error("CF_API_TOKEN or CF_ACCOUNT_ID is missing or malformed");
   }
@@ -107,8 +105,8 @@ export async function fetchSummaries(env, windows) {
   }
   const account = body.data?.viewer?.accounts?.[0];
   if (!account) throw new Error("GraphQL Analytics API: the account was not found");
-  // A missing field would read as a month without visits and could be saved for good, so it is an error instead.
+  // A missing field would read as days without visits and could be saved for good, so it is an error instead.
   const missing = windows.flatMap((_, i) => [`m${i}d`, `m${i}c`, `m${i}p`]).filter((alias) => !Array.isArray(account[alias]));
   if (missing.length) throw new Error(`GraphQL Analytics API: incomplete response (${missing.join(", ")})`);
-  return windows.map((_, i) => summarize(account, i));
+  return windows.map((_, i) => daysOf(account, i));
 }

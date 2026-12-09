@@ -38,10 +38,13 @@ año"); la página muestra las visitas y páginas vistas del período, columnas 
 cada día del mes, los países y los libros más vistos. Tocar la columna de un mes muestra ese mes. Con una clave
 equivocada se ve la página normal de "no encontrada".
 
-Los datos se leen de Cloudflare Web Analytics, que guarda unos seis meses. Para no perder el historial, el resumen de
-cada mes terminado se guarda en Cloudflare KV (`STATS`, se crea solo en la primera publicación) y una tarea diaria
-(12:00 UTC) guarda los meses que falten. El historial empieza en noviembre de 2026. Un programa pequeño (`worker/`)
-atiende solo `/estadisticas/*`; el resto del sitio sigue siendo estático.
+Los datos se leen de Cloudflare Web Analytics, que guarda unos seis meses y, pasada más o menos una semana, solo una
+muestra de cada día (1 de cada 10 visitas), lo que vuelve aproximados los números chicos como los países. Por eso una
+tarea diaria (12:00 UTC) guarda cada día terminado mientras todavía está completo, en Cloudflare KV (`STATS`, se crea
+solo en la primera publicación). La página arma cada mes con sus días guardados y pide a Cloudflare solo los que faltan
+(normalmente, el de hoy). El historial empieza el 24 de noviembre de 2026; esos primeros días ya venían muestreados y la
+página lo avisa. Un programa pequeño (`worker/`) atiende solo `/estadisticas/*`; el resto del sitio sigue siendo
+estático.
 
 Configuración, una sola vez, después de publicar:
 
@@ -55,7 +58,6 @@ Para probar en local con datos reales: poner `STATS_KEY=...` y `CF_API_TOKEN=...
 `pnpm build` y `npx wrangler@4 dev`, y abrir `http://localhost:8787/estadisticas/<clave>/`. Pruebas (Node 22.18 o
 más nuevo): `node --test worker/stats.test.mjs`.
 
-Cloudflare no cuenta las visitas desde Europa en su plan gratuito.
 
 ## Publicar
 

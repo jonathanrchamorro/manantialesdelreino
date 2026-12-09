@@ -33,8 +33,9 @@ in the repo; checks are a local `wrangler dev` run against a mocked analytics AP
 | T1 | S3, S4 | delegated (read-only research) | done | run_worker_first array keeps other paths static (workers-sdk asset-worker); dataset rumPageloadEventsAdaptiveGroups; token Account Analytics Read; 300 queries / 5 min; 6-month retention; EEA/GB/CH excluded on Free |
 | T2 | S1-S4 | inline | done | worker/index.js, worker/analytics.js, worker/page.js, wrangler.jsonc, README |
 | T3 | S1-S4 | inline | done (mocked API) | RED: module missing; GREEN: 5/5 in node --test worker/stats.test.mjs; wrangler dev: static 200, wrong key 404, right key without token 503 |
-| T4 | S3 | user | pending | the user creates the read-only token and sets the secrets; real query validates countryName and requestHost_in |
+| T4 | S3 | user | done (local) | the user created the read-only token (Account Analytics Read) and put it in .dev.vars; real query works: countryName is an ISO code, requestHost_in and date are valid; production secrets are set at T5 |
 | T5 | S5 | inline, after a yes | pending | live check of the link and of a static page |
+| T7 | S6-S8 | inline | done | real-data check found sampling; per-day saving: RED 5/13, GREEN 13/13; local cron against real data saved Nov 24-30 (4 days sampled) and Dec 1-8 (complete); page checked on mobile |
 | T6 | S6-S9 | inline | done | RED: 8/10 failing on the old code; GREEN: 10/10 in node --test worker/stats.test.mjs; wrangler dev: static paths unchanged, KV binding loads, stats path reaches the API call; samples checked on mobile and desktop |
 
 ## Log
@@ -74,3 +75,13 @@ in the repo; checks are a local `wrangler dev` run against a mocked analytics AP
   review-2beaa85faf3606a5). Four non-blocking advisories, left as follow-ups: a month whose window is empty (the first
   millisecond of a month) gets no entry when its batch fails; the tests depend on their order; batches of months are
   fetched one after another; a failing refresh with stale data retries Cloudflare on every view (no backoff).
+- L13 (2026-12-09): real data (local, the user's read-only token in .dev.vars, never read). The query works:
+  `countryName` is an ISO-2 code; `requestHost_in`, `date` and `avg { sampleInterval }` are valid. Finding: every
+  November day came back with sampleInterval 10 (one page load in ten) and every December day, including the 1st,
+  with 1; so after about 8-10 days Cloudflare keeps only a sample, and with a few dozen visits a day the per-country
+  and per-book numbers of a sampled day are mostly noise (November's countries query even returned CO with 0 visits).
+  Saving a month when it ends would store its first weeks already sampled. New design (T7): the daily cron saves each
+  finished day (6 hours after it ends) into its month record, `month:YYYY-MM` → { days: { date: { visits, pageViews,
+  sampled, countries, books } } }; only the cron writes; the page adds up saved days and reads only unsaved days (usually
+  today) from Cloudflare; sampled days are flagged on the page. Also, EU visitors are counted on this account (France,
+  Ireland, Netherlands, Germany appear), so the note saying Europe is excluded was false and was removed.

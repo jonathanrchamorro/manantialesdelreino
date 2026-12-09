@@ -196,7 +196,7 @@ function layout(title, body) {
  *   updatedAt: Date | null,
  *   selection: { year: number, month: number | null },
  *   months: { year: number, month: number, available: boolean,
- *     summary: import("./analytics.js").MonthSummary | null }[],
+ *     summary: import("./history.js").MonthSummary | null }[],
  * }} view the twelve months of the selected year
  */
 export function renderStatsPage({ now, updatedAt, selection, months }) {
@@ -241,6 +241,12 @@ export function renderStatsPage({ now, updatedAt, selection, months }) {
     <h2>${period}${ongoing ? "<small>Hasta hoy</small>" : ""}</h2>
     ${totals}
     ${!chosen && missing.length ? `<p class="hint">Faltan datos de: ${missing.join(", ")}.</p>` : ""}
+    ${
+      summary?.sampled
+        ? `<p class="hint">Algunos días de este período son aproximados: Cloudflare ya había guardado solo una muestra de
+    ellos cuando se empezaron a guardar.</p>`
+        : ""
+    }
   </section>
   <section>
     <h2>Visitas por mes<small>${selection.year} · toque una columna para ver ese mes</small></h2>
@@ -263,9 +269,8 @@ export function renderStatsPage({ now, updatedAt, selection, months }) {
     ${barList(books)}
   </section>
   <p class="note">Una visita es cada vez que alguien entra al sitio, aunque recorra varias páginas. Los datos vienen de
-  Cloudflare y se actualizan cada pocos minutos; cada mes terminado queda guardado. El historial empieza en noviembre de
-  2026. Los días se cuentan en hora universal, cinco horas adelante de Colombia. Cloudflare no cuenta las visitas desde
-  Europa (por ejemplo, España) por sus reglas de privacidad.</p>
+  Cloudflare y se actualizan cada pocos minutos; cada día terminado queda guardado. El historial empieza el 24 de
+  noviembre de 2026. Los días se cuentan en hora universal, cinco horas adelante de Colombia.</p>
 </main>
 <script>
   const form = document.querySelector(".filters");

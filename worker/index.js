@@ -1,11 +1,11 @@
 // The site is static assets; this Worker runs only for /estadisticas/* (see run_worker_first in wrangler.jsonc).
 // It serves Arcadio's private stats page at /estadisticas/<STATS_KEY>/ and answers anything else there with the
-// site's normal 404 page, so a wrong link looks like any missing page. A daily cron trigger saves finished months.
+// site's normal 404 page, so a wrong link looks like any missing page. A daily cron trigger saves finished days.
 //
 // Secrets (set with `wrangler secret put`): STATS_KEY, the secret part of the link; CF_API_TOKEN, a Cloudflare API
 // token that can only read account analytics. Variable: CF_ACCOUNT_ID. KV namespace: STATS, the monthly history.
 
-import { FIRST_MONTH, currentMonth, isAvailable, loadMonths, monthKey, saveFinishedMonths } from "./history.js";
+import { FIRST_MONTH, currentMonth, isAvailable, loadMonths, monthKey, saveFinishedDays } from "./history.js";
 import { renderStatsPage, renderUnavailablePage } from "./page.js";
 
 const STATS_PATH = /^\/estadisticas\/([^/]+)\/?$/;
@@ -85,6 +85,6 @@ export default {
   },
 
   async scheduled(controller, env) {
-    await saveFinishedMonths(env, new Date(controller.scheduledTime));
+    await saveFinishedDays(env, new Date(controller.scheduledTime));
   },
 };

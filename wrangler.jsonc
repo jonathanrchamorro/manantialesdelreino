@@ -11,7 +11,7 @@
   // The monthly history of the stats page (Web Analytics only keeps about six months). Without an id, Wrangler creates
   // the namespace on the first deploy and keeps using it.
   "kv_namespaces": [{ "binding": "STATS" }],
-  // Every day at 12:00 UTC, save the finished months that aren't saved yet (worker/history.js).
+  // Every day at 12:00 UTC, save the finished days that aren't saved yet (worker/history.js).
   "triggers": { "crons": ["0 12 * * *"] },
   // Cloudflare creates the DNS records and the HTTPS certificate for these hostnames.
   "routes": [

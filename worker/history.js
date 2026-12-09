@@ -1,24 +1,39 @@
-// The monthly history behind the stats page. Cloudflare Web Analytics only goes back about six months, so a few hours
-// after a month ends its summary is saved in KV (binding STATS, key "month:YYYY-MM") and read from there for good.
-// The month in progress is read from Cloudflare and kept in memory for a few minutes.
+// The history behind the stats page. Cloudflare Web Analytics keeps about six months, and after about a week it keeps
+// only a sample of each day (one page load in ten), which ruins small numbers such as countries. So a daily cron saves
+// every finished day while it is still complete, in KV (binding STATS): one record per month, key "month:YYYY-MM",
+// holding its days. Days not saved yet, such as today, are read from Cloudflare and kept in memory for a few minutes.
+// Only the cron writes to KV.
 
-import { emptySummary, fetchSummaries } from "./analytics.js";
+import { emptyDay, fetchDays } from "./analytics.js";
 
 /** The first month with Web Analytics data: the site moved to Cloudflare in November 2026. */
 export const FIRST_MONTH = { year: 2026, month: 11 };
+/** Web Analytics has data from this day on. */
+const FIRST_DAY = "2026-11-24";
 
 const DAY_MS = 86_400_000;
-// Cloudflare keeps at least 181 days; a month that starts earlier than this can't be read whole anymore.
+// Cloudflare keeps at least 181 days; a day that starts earlier than this may already be gone.
 const RETENTION_MS = 175 * DAY_MS;
-// A finished month is saved once Cloudflare has surely received all of its page loads.
+// A finished day is saved once Cloudflare has surely received all of its page loads.
 const SETTLE_MS = 6 * 3_600_000;
 const FRESH_MS = 10 * 60_000;
 const MONTHS_PER_REQUEST = 3;
 
-/** Months still changing ("YYYY-MM" → { at, summary }), cached in this isolate. */
+/** Days read from Cloudflare, by month ("YYYY-MM" → { at, from, days }), cached in this isolate. */
 const recent = new Map();
 
 /** @typedef {{ year: number, month: number }} Month month is 1-12 */
+/** @typedef {{ days: Record<string, import("./analytics.js").DaySummary> }} MonthRecord what KV holds per month */
+/**
+ * @typedef {{
+ *   visits: number,
+ *   pageViews: number,
+ *   sampled: boolean,
+ *   days: Record<string, number>,
+ *   countries: { country: string, visits: number }[],
+ *   books: { slug: string, views: number }[],
+ * }} MonthSummary what the page shows for a month (or, added up, for a year); `days` holds each day's visits
+ */
 
 /** @param {Month} m */
 export const monthKey = (m) => `${m.year}-${String(m.month).padStart(2, "0")}`;
@@ -40,110 +55,149 @@ export function isAvailable(m, now) {
   return ordinal(m) >= ordinal(FIRST_MONTH) && ordinal(m) <= ordinal(currentMonth(now));
 }
 
-const isSettled = (m, now) => now.getTime() >= monthRange(m).end.getTime() + SETTLE_MS;
-const isReadable = (m, now) => monthRange(m).start.getTime() >= now.getTime() - RETENTION_MS;
+const dayStart = (day) => Date.parse(`${day}T00:00:00Z`);
+const isReadable = (day, now) => dayStart(day) >= now.getTime() - RETENTION_MS;
+const isSettled = (day, now) => now.getTime() >= dayStart(day) + DAY_MS + SETTLE_MS;
 
-/** Reads the months in `pending` from Cloudflare, a few per request; settled ones are saved in KV. */
-async function fetchMonths(env, pending, now, summaries) {
-  for (let i = 0; i < pending.length; i += MONTHS_PER_REQUEST) {
-    const batch = pending.slice(i, i + MONTHS_PER_REQUEST);
-    const windows = batch.map((m) => {
-      const { start, end } = monthRange(m);
-      return { from: start, to: new Date(Math.min(end.getTime(), now.getTime())) };
-    });
-    // At the very first instant of a month its window is empty: there is nothing to ask for yet.
-    const asked = batch.filter((_, j) => windows[j].to > windows[j].from);
-    let fetched = [];
-    try {
-      fetched = asked.length ? await fetchSummaries(env, windows.filter((w) => w.to > w.from)) : [];
-    } catch (error) {
-      // A month still changing keeps its last numbers; without them there is nothing honest to show.
-      for (const m of asked) {
-        const stale = recent.get(monthKey(m));
-        if (!stale || isSettled(m, now)) throw error;
-        summaries.set(monthKey(m), stale.summary);
-        console.error("Stats refresh failed, showing the last numbers:", error instanceof Error ? error.message : error);
-      }
-      continue;
-    }
-    for (const m of batch) {
-      const j = asked.indexOf(m);
-      const summary = j === -1 ? emptySummary() : fetched[j];
-      summaries.set(monthKey(m), summary);
-      if (isSettled(m, now)) {
-        try {
-          await env.STATS.put(`month:${monthKey(m)}`, JSON.stringify(summary));
-        } catch (error) {
-          // The numbers are still good to show; the daily run tries to save the month again.
-          console.error(`Saving ${monthKey(m)} failed:`, error instanceof Error ? error.message : error);
-        }
-      } else {
-        recent.set(monthKey(m), { at: now.getTime(), summary });
-      }
-    }
+/** The days of a month that can have data by `now` (from FIRST_DAY to today), as "YYYY-MM-DD". */
+function daysOf(m, now) {
+  const { start, end } = monthRange(m);
+  const days = [];
+  for (let t = start.getTime(); t < end.getTime() && t <= now.getTime(); t += DAY_MS) {
+    const day = new Date(t).toISOString().slice(0, 10);
+    if (day >= FIRST_DAY) days.push(day);
   }
+  return days;
+}
+
+/** @returns {Promise<MonthRecord>} */
+async function readRecord(env, m) {
+  return (await env.STATS.get(`month:${monthKey(m)}`, "json")) ?? { days: {} };
+}
+
+/** Reads the requested windows from Cloudflare, a few months per request. */
+async function fetchWindows(env, requests) {
+  const result = [];
+  for (let i = 0; i < requests.length; i += MONTHS_PER_REQUEST) {
+    result.push(...(await fetchDays(env, requests.slice(i, i + MONTHS_PER_REQUEST))));
+  }
+  return result;
+}
+
+/** @returns {MonthSummary} a month's totals, days, countries and books, added up from its days */
+function summarize(days) {
+  const summary = { visits: 0, pageViews: 0, sampled: false, days: {}, countries: [], books: [] };
+  const countries = new Map();
+  const books = new Map();
+  for (const [date, day] of Object.entries(days)) {
+    summary.visits += day.visits;
+    summary.pageViews += day.pageViews;
+    summary.sampled ||= day.sampled;
+    summary.days[date] = day.visits;
+    for (const [country, visits] of Object.entries(day.countries)) countries.set(country, (countries.get(country) ?? 0) + visits);
+    for (const [slug, views] of Object.entries(day.books)) books.set(slug, (books.get(slug) ?? 0) + views);
+  }
+  summary.countries = [...countries].map(([country, visits]) => ({ country, visits }));
+  summary.books = [...books].map(([slug, views]) => ({ slug, views }));
+  return summary;
 }
 
 /**
- * Summaries of the given months, by "YYYY-MM": saved ones from KV, the rest from Cloudflare. A month that can no
- * longer be read whole and was never saved is null. Throws when Cloudflare fails and a month has nothing to fall back on.
+ * Summaries of the given months, by "YYYY-MM": saved days from KV plus the rest from Cloudflare. A month with no saved
+ * day and none Cloudflare can still read is null. Throws when Cloudflare fails and there is nothing to fall back on.
  * @param {Month[]} months available months (see isAvailable)
  * @param {Date} now
- * @returns {Promise<{ summaries: Map<string, import("./analytics.js").MonthSummary | null>, updatedAt: Date | null }>}
+ * @returns {Promise<{ summaries: Map<string, MonthSummary | null>, updatedAt: Date | null }>}
  */
 export async function loadMonths(env, months, now) {
-  const summaries = new Map();
-  const pending = [];
-  const saved = await Promise.all(
-    months.map((m) => (isSettled(m, now) ? env.STATS.get(`month:${monthKey(m)}`, "json") : null)),
-  );
+  const records = await Promise.all(months.map((m) => readRecord(env, m)));
+  const live = new Map();
+  const wanted = [];
   months.forEach((m, i) => {
     const key = monthKey(m);
-    if (isSettled(m, now)) {
-      recent.delete(key);
-      if (saved[i]) summaries.set(key, saved[i]);
-      else if (isReadable(m, now)) pending.push(m);
-      else summaries.set(key, null);
-      return;
-    }
+    const unsaved = daysOf(m, now).filter((day) => !records[i].days[day] && isReadable(day, now));
+    if (unsaved.length === 0) return;
+    const from = unsaved[0];
+    const to = Math.min(monthRange(m).end.getTime(), now.getTime());
+    // At the very first instant of a day its window is empty: there is nothing to ask for yet.
+    if (dayStart(from) >= to) return;
     const hit = recent.get(key);
-    if (hit && now.getTime() - hit.at <= FRESH_MS) summaries.set(key, hit.summary);
-    else pending.push(m);
+    const age = hit ? now.getTime() - hit.at : -1;
+    if (hit && hit.from === from && age >= 0 && age <= FRESH_MS) {
+      live.set(key, hit);
+    } else {
+      wanted.push({ key, from, window: { from: new Date(dayStart(from)), to: new Date(to) } });
+    }
   });
-  await fetchMonths(env, pending, now, summaries);
 
-  // When the page shows months still changing, it says how fresh they are.
-  const times = months.filter((m) => !isSettled(m, now)).map((m) => recent.get(monthKey(m))?.at);
-  const updatedAt = times.length && times.every(Boolean) ? new Date(Math.min(...times)) : null;
-  return { summaries, updatedAt };
+  try {
+    const fetched = await fetchWindows(
+      env,
+      wanted.map((w) => w.window),
+    );
+    wanted.forEach((w, j) => {
+      const entry = { at: now.getTime(), from: w.from, days: fetched[j] };
+      recent.set(w.key, entry);
+      live.set(w.key, entry);
+    });
+  } catch (error) {
+    // Days already read keep their last numbers; without them there is nothing honest to show.
+    for (const w of wanted) {
+      const stale = recent.get(w.key);
+      if (!stale) throw error;
+      live.set(w.key, stale);
+    }
+    console.error("Stats refresh failed, showing the last numbers:", error instanceof Error ? error.message : error);
+  }
+
+  const summaries = new Map();
+  months.forEach((m, i) => {
+    const key = monthKey(m);
+    const known = daysOf(m, now).some((day) => records[i].days[day] || isReadable(day, now));
+    // Saved days win over the same days read again from Cloudflare.
+    summaries.set(key, known ? summarize({ ...live.get(key)?.days, ...records[i].days }) : null);
+  });
+  const times = [...live.values()].map((entry) => entry.at);
+  return { summaries, updatedAt: times.length ? new Date(Math.min(...times)) : null };
 }
 
-/** Saves every finished month Cloudflare can still read whole and KV doesn't have yet. Run daily by the cron trigger. */
-export async function saveFinishedMonths(env, now) {
+/** Saves every finished day Cloudflare can still read and KV doesn't have yet. Run daily by the cron trigger. */
+export async function saveFinishedDays(env, now) {
   const months = [];
-  for (let n = ordinal(FIRST_MONTH); n < ordinal(currentMonth(now)); n++) {
-    const m = fromOrdinal(n);
-    if (isSettled(m, now) && isReadable(m, now)) months.push(m);
-  }
-  const saved = await Promise.all(months.map((m) => env.STATS.get(`month:${monthKey(m)}`)));
-  await fetchMonths(
+  for (let n = ordinal(FIRST_MONTH); n <= ordinal(currentMonth(now)); n++) months.push(fromOrdinal(n));
+  const candidates = months.filter((m) => daysOf(m, now).some((day) => isSettled(day, now) && isReadable(day, now)));
+  const records = await Promise.all(candidates.map((m) => readRecord(env, m)));
+  const pending = [];
+  candidates.forEach((m, i) => {
+    const missing = daysOf(m, now).filter((day) => isSettled(day, now) && isReadable(day, now) && !records[i].days[day]);
+    if (missing.length === 0) return;
+    const from = new Date(dayStart(missing[0]));
+    const to = new Date(dayStart(missing[missing.length - 1]) + DAY_MS);
+    pending.push({ m, missing, record: records[i], window: { from, to } });
+  });
+
+  const fetched = await fetchWindows(
     env,
-    months.filter((_, i) => saved[i] === null),
-    now,
-    new Map(),
+    pending.map((p) => p.window),
   );
+  for (const [j, p] of pending.entries()) {
+    // A day without page loads has no rows, and is saved as a day without visits.
+    for (const day of p.missing) p.record.days[day] = fetched[j][day] ?? emptyDay();
+    await env.STATS.put(`month:${monthKey(p.m)}`, JSON.stringify(p.record));
+  }
 }
 
 /** Adds up several months into one summary for a whole year; null when none of them has data. */
 export function combine(summaries) {
   const present = summaries.filter(Boolean);
   if (present.length === 0) return null;
-  const total = emptySummary();
+  const total = { visits: 0, pageViews: 0, sampled: false, days: {}, countries: [], books: [] };
   const countries = new Map();
   const books = new Map();
   for (const s of present) {
     total.visits += s.visits;
     total.pageViews += s.pageViews;
+    total.sampled ||= s.sampled;
     for (const c of s.countries) countries.set(c.country, (countries.get(c.country) ?? 0) + c.visits);
     for (const b of s.books) books.set(b.slug, (books.get(b.slug) ?? 0) + b.views);
   }

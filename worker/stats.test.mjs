@@ -1,7 +1,7 @@
 // Run with: node --test worker/stats.test.mjs (Node 22.18 or newer: the Worker imports src/data/books.ts).
 // Exercises the private stats page through the Worker's fetch and scheduled handlers. The Cloudflare GraphQL API is
 // replaced by a fake that aggregates a small list of page loads, and KV by an in-memory map. The tests run in order:
-// the Worker keeps the current month in memory for a few minutes, so each test sets the clock where it needs it.
+// the Worker keeps the days it read from Cloudflare in memory for a few minutes, so each test sets the clock.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -17,12 +17,12 @@ const DAY = 86_400_000;
 
 const FANTASMA = "/libros/el-fantasma-de-sodoma-en-la-cosmovision-revelada/";
 // Page loads the fake API aggregates. Expected sums, by hand:
-// November 2026: 5 visits, 10 page views; CO 3, MX 2; "La muerte no mata" 4 views.
+// November 2026: 5 visits, 10 page views; CO 3, MX 2; "La muerte no mata" 4 views. Cloudflare had already sampled it.
 // December 2026 (to the 9th): 7 visits, 17 page views; CO 5, PE 2 (US has views but no visits);
 //   days 2 → 1, 3 → 4, 8 → 2; "La muerte no mata" 5 + 3 = 8 (reader and book page), "El fantasma..." 7.
 const EVENTS = [
-  { date: "2026-11-25", country: "CO", path: "/libros/la-muerte-no-mata/", views: 4, visits: 3 },
-  { date: "2026-11-28", country: "MX", path: "/", views: 6, visits: 2 },
+  { date: "2026-11-25", country: "CO", path: "/libros/la-muerte-no-mata/", views: 4, visits: 3, sampled: true },
+  { date: "2026-11-28", country: "MX", path: "/", views: 6, visits: 2, sampled: true },
   { date: "2026-12-02", country: "CO", path: "/libros/la-muerte-no-mata/leer/", views: 5, visits: 1 },
   { date: "2026-12-03", country: "CO", path: FANTASMA, views: 7, visits: 4 },
   { date: "2026-12-08", country: "US", path: "/", views: 2, visits: 0 },
@@ -58,7 +58,10 @@ function makeEnv(overrides = {}) {
 let apiCalls = [];
 let apiFails = false;
 
-/** Answers each aliased rumPageloadEventsAdaptiveGroups field by aggregating EVENTS inside its datetime window. */
+/**
+ * Answers each aliased rumPageloadEventsAdaptiveGroups field by aggregating EVENTS inside its datetime window, grouped
+ * by the field's dimensions, with Cloudflare's sample interval (10 for sampled days) when the field asks for it.
+ */
 function answer(query) {
   const account = {};
   const fields = [...query.matchAll(/(\w+): rumPageloadEventsAdaptiveGroups\(/g)];
@@ -66,15 +69,20 @@ function answer(query) {
     const chunk = query.slice(field.index, fields[i + 1]?.index ?? query.length);
     const from = Date.parse(/datetime_geq: "([^"]+)"/.exec(chunk)[1]);
     const to = Date.parse(/datetime_lt: "([^"]+)"/.exec(chunk)[1]);
-    const dimension = /dimensions \{ (\w+) \}/.exec(chunk)?.[1];
-    const inside = EVENTS.filter((e) => {
-      const at = Date.parse(`${e.date}T12:00:00Z`);
-      return at >= from && at < to;
-    });
+    const dimensions = /dimensions \{ ([\w ]+) \}/.exec(chunk)?.[1].trim().split(/\s+/) ?? [];
+    const withInterval = chunk.includes("avg { sampleInterval }");
     const groups = new Map();
-    for (const e of inside) {
-      const key = dimension ? e[DIMENSION_OF[dimension]] : "all";
-      const group = groups.get(key) ?? { count: 0, sum: { visits: 0 }, ...(dimension && { dimensions: { [dimension]: key } }) };
+    for (const e of EVENTS) {
+      const time = Date.parse(`${e.date}T12:00:00Z`);
+      if (time < from || time >= to) continue;
+      const values = Object.fromEntries(dimensions.map((d) => [d, e[DIMENSION_OF[d]]]));
+      const key = JSON.stringify(values);
+      const group = groups.get(key) ?? {
+        count: 0,
+        sum: { visits: 0 },
+        dimensions: values,
+        ...(withInterval && { avg: { sampleInterval: e.sampled ? 10 : 1 } }),
+      };
       group.count += e.views;
       group.sum.visits += e.visits;
       groups.set(key, group);
@@ -110,6 +118,13 @@ function monthBars(html) {
 const dayBars = (html) =>
   Object.fromEntries([...html.matchAll(/data-day="(\d{4}-\d{2}-\d{2})" data-visits="(\d+)"/g)].map((m) => [m[1], Number(m[2])]));
 const total = (html, name) => Number(new RegExp(`data-total="${name}">([\\d.]+)<`).exec(html)?.[1].replace(/\./g, ""));
+/** Visits and page views a saved month record adds up to. */
+function recordTotals(store, month) {
+  const days = Object.values(JSON.parse(store.get(`month:${month}`)).days);
+  return [days.reduce((n, d) => n + d.visits, 0), days.reduce((n, d) => n + d.pageViews, 0)];
+}
+const savedDays = (store, month) => Object.keys(JSON.parse(store.get(`month:${month}`)).days).sort();
+const cron = (env, time) => worker.scheduled({ scheduledTime: time, cron: "0 12 * * *" }, env, { waitUntil() {} });
 const listItems = (html, section) => {
   const part = html.split(`id="${section}"`)[1]?.split("</section>")[0] ?? "";
   return [...part.matchAll(/<span class="label">([^<]+)<\/span>\s*<span class="value">([\d.]+)/g)].map((m) => [m[1], Number(m[2])]);
@@ -141,7 +156,7 @@ test("when Cloudflare fails and nothing is cached, the page says so in Spanish a
 });
 
 let env;
-test("the default view: this year's months as bars, this month's days as bars, its countries and books", async (t) => {
+test("before any day is saved, the page reads everything from Cloudflare in one request", async (t) => {
   at(t, NOW);
   env = makeEnv();
   const { response, html } = await page(env);
@@ -177,13 +192,37 @@ test("the default view: this year's months as bars, this month's days as bars, i
     ["La muerte no mata", 8],
     ["El fantasma de Sodoma en la cosmovisión revelada", 7],
   ]);
-
-  // November is over, so its summary is saved for good; December is still running and is not.
-  assert.deepEqual([...env.STATS.store.keys()], ["month:2026-11"]);
+  assert.doesNotMatch(html, /aproximados/);
+  // Only the daily run saves.
+  assert.equal(env.STATS.store.size, 0);
 });
 
-test("choosing November shows its numbers from the saved history, without asking Cloudflare", async (t) => {
+test("the daily run saves every finished day, so the page then asks Cloudflare only for today", async (t) => {
+  at(t, NOW);
+  await cron(env, NOW);
+  assert.deepEqual(savedDays(env.STATS.store, "2026-11"), [
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-28",
+    "2026-11-29",
+    "2026-11-30",
+  ]);
+  assert.equal(savedDays(env.STATS.store, "2026-12").length, 8, "December 1 to 8; the 9th isn't over");
+  assert.deepEqual(recordTotals(env.STATS.store, "2026-12"), [7, 17]);
+
   at(t, NOW + MINUTE);
+  const { html } = await page(env);
+  assert.equal(apiCalls.length, 1);
+  assert.match(apiCalls[0].query, /datetime_geq: "2026-12-09T00:00:00.000Z"/);
+  assert.doesNotMatch(apiCalls[0].query, /2026-11|2026-12-01/);
+  assert.equal(total(html, "visits"), 7);
+  assert.equal(total(html, "pageViews"), 17);
+});
+
+test("choosing November reads its saved days only, and says some of them are approximate", async (t) => {
+  at(t, NOW + 2 * MINUTE);
   const { html } = await page(env, "?anio=2026&mes=11");
   assert.equal(apiCalls.length, 0);
   assert.match(html, /<option value="11" selected>Noviembre<\/option>/);
@@ -195,10 +234,11 @@ test("choosing November shows its numbers from the saved history, without asking
   ]);
   assert.deepEqual(listItems(html, "libros"), [["La muerte no mata", 4]]);
   assert.equal(Object.keys(dayBars(html)).length, 30);
+  assert.match(html, /aproximados/);
 });
 
 test("the whole year adds up its months, countries and books, and shows no day chart", async (t) => {
-  at(t, NOW + 2 * MINUTE);
+  at(t, NOW + 3 * MINUTE);
   const { html } = await page(env, "?anio=2026&mes=todo");
   assert.equal(apiCalls.length, 0);
   assert.match(html, /<option value="todo" selected>Todo el año<\/option>/);
@@ -217,7 +257,7 @@ test("the whole year adds up its months, countries and books, and shows no day c
 });
 
 test("an unknown year or month falls back to the current month", async (t) => {
-  at(t, NOW + 3 * MINUTE);
+  at(t, NOW + 4 * MINUTE);
   for (const query of ["?anio=1999&mes=13", "?anio=2026&mes=3", "?anio=abc", "?mes=%00", "?anio=2026&mes=1e1"]) {
     const { response, html } = await page(env, query);
     assert.equal(response.status, 200, query);
@@ -226,13 +266,12 @@ test("an unknown year or month falls back to the current month", async (t) => {
   assert.equal(apiCalls.length, 0);
 });
 
-test("the current month is refreshed after ten minutes, and if that fails the last numbers stay", async (t) => {
-  at(t, NOW + 11 * MINUTE);
+test("today is refreshed after ten minutes, and if that fails the last numbers stay", async (t) => {
+  at(t, NOW + 12 * MINUTE);
   await page(env);
-  assert.equal(apiCalls.length, 1, "refreshes December");
-  assert.doesNotMatch(apiCalls[0].query, /2026-11-01/, "November comes from the history");
+  assert.equal(apiCalls.length, 1, "refreshes today");
 
-  at(t, NOW + 22 * MINUTE);
+  at(t, NOW + 23 * MINUTE);
   apiFails = true;
   const { response, html } = await page(env);
   apiFails = false;
@@ -241,7 +280,7 @@ test("the current month is refreshed after ten minutes, and if that fails the la
   assert.equal(total(html, "visits"), 7);
 });
 
-test("months older than Cloudflare's retention are never asked for; unsaved ones show no data", async (t) => {
+test("days older than Cloudflare's retention are never asked for; unsaved months show no data", async (t) => {
   const later = Date.parse("2027-08-31T10:00:00Z");
   at(t, later);
   const fresh = makeEnv();
@@ -252,38 +291,42 @@ test("months older than Cloudflare's retention are never asked for; unsaved ones
       assert.ok(Date.parse(m[1]) >= later - 176 * DAY, `asks for ${m[1]}`);
     }
   }
-  // March started before the oldest readable day, so it would be incomplete: it is shown as missing instead.
+  // February can't be read anymore; from March 10 on it can.
   const bars = monthBars(html);
-  assert.deepEqual([bars["2027-02"], bars["2027-03"], bars["2027-04"], bars["2027-08"]], [null, null, 0, 0]);
+  assert.deepEqual([bars["2027-02"], bars["2027-03"], bars["2027-04"], bars["2027-08"]], [null, 0, 0, 0]);
 
   const { html: lastYear } = await page(fresh, "?anio=2026&mes=todo");
   assert.deepEqual([monthBars(lastYear)["2026-11"], monthBars(lastYear)["2026-12"]], [null, null]);
 });
 
-test("the daily scheduled run saves every finished month that isn't saved yet", async (t) => {
+test("each daily run saves only the days that are missing", async (t) => {
   const firstOfJanuary = Date.parse("2027-01-01T12:00:00Z");
   at(t, firstOfJanuary);
   const fresh = makeEnv();
-  await worker.scheduled({ scheduledTime: firstOfJanuary, cron: "0 12 * * *" }, fresh, { waitUntil() {} });
+  await cron(fresh, firstOfJanuary);
   assert.deepEqual([...fresh.STATS.store.keys()].sort(), ["month:2026-11", "month:2026-12"]);
-  const december = JSON.parse(fresh.STATS.store.get("month:2026-12"));
-  assert.equal(december.visits, 7);
-  assert.equal(december.pageViews, 17);
+  assert.equal(savedDays(fresh.STATS.store, "2026-12").length, 31);
+  assert.deepEqual(recordTotals(fresh.STATS.store, "2026-12"), [7, 17]);
 
-  // The next day there is nothing left to save, so Cloudflare isn't asked.
   at(t, firstOfJanuary + DAY);
-  await worker.scheduled({ scheduledTime: firstOfJanuary + DAY, cron: "0 12 * * *" }, fresh, { waitUntil() {} });
+  await cron(fresh, firstOfJanuary + DAY);
+  assert.equal(apiCalls.length, 1);
+  assert.match(apiCalls[0].query, /datetime_geq: "2027-01-01T00:00:00.000Z", datetime_lt: "2027-01-02T00:00:00.000Z"/);
+  assert.deepEqual(savedDays(fresh.STATS.store, "2027-01"), ["2027-01-01"]);
+
+  at(t, firstOfJanuary + DAY + MINUTE);
+  await cron(fresh, firstOfJanuary + DAY + MINUTE);
   assert.equal(apiCalls.length, 0);
 });
 
 test("a country name that isn't text doesn't break the page", async (t) => {
-  at(t, Date.parse("2027-02-10T12:00:00Z"));
+  at(t, Date.parse("2027-05-10T12:00:00Z"));
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
     const body = answer(JSON.parse(init.body).query);
     const account = body.data.viewer.accounts[0];
     for (const alias of Object.keys(account).filter((a) => a.endsWith("c"))) {
-      account[alias] = [{ count: 1, sum: { visits: 1 }, dimensions: { countryName: 57 } }];
+      account[alias] = [{ sum: { visits: 1 }, dimensions: { date: "2027-05-02", countryName: 57 } }];
     }
     return Response.json(body);
   };
@@ -305,27 +348,18 @@ test("month 0 or 13 isn't a month: it falls back to the current month", async (t
   }
 });
 
-test("an incomplete answer from Cloudflare is not saved as a month without visits", async (t) => {
-  at(t, Date.parse("2027-03-10T12:00:00Z"));
+test("an incomplete answer from Cloudflare is an error, and no day is saved from it", async (t) => {
+  // A date no other test has read, so there are no earlier numbers to fall back on.
+  at(t, Date.parse("2028-03-10T12:00:00Z"));
   const realFetch = globalThis.fetch;
   globalThis.fetch = async () => Response.json({ data: { viewer: { accounts: [{}] } } });
   const fresh = makeEnv();
   try {
     const { response } = await page(fresh);
     assert.equal(response.status, 503);
+    await assert.rejects(cron(fresh, Date.parse("2028-03-10T12:00:00Z")), /incomplete response/);
     assert.equal(fresh.STATS.store.size, 0);
   } finally {
     globalThis.fetch = realFetch;
   }
-});
-
-test("if saving the history fails, the page still shows the numbers", async (t) => {
-  at(t, Date.parse("2027-01-05T12:00:00Z"));
-  const fresh = makeEnv();
-  fresh.STATS.put = async () => {
-    throw new Error("KV write failed");
-  };
-  const { response, html } = await page(fresh, "?anio=2026&mes=12");
-  assert.equal(response.status, 200);
-  assert.equal(total(html, "visits"), 7);
 });

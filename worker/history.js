@@ -1,5 +1,5 @@
 // The history behind the stats page. Cloudflare Web Analytics keeps about six months, and after about a week it keeps
-// only a sample of each day (one page load in ten), which ruins small numbers such as countries. So a daily cron saves
+// only a sample of each day (one page load in ten), which ruins small numbers such as countries. So an hourly cron saves
 // every finished day while it is still complete, in KV (binding STATS): one record per month, key "month:YYYY-MM",
 // holding its days. Days not saved yet, such as today, are read from Cloudflare and kept in memory for a few minutes.
 // Only the cron writes to KV.
@@ -161,7 +161,7 @@ export async function loadMonths(env, months, now) {
   return { summaries, updatedAt: times.length ? new Date(Math.min(...times)) : null };
 }
 
-/** Saves every finished day Cloudflare can still read and KV doesn't have yet. Run daily by the cron trigger. */
+/** Saves every finished day Cloudflare can still read and KV doesn't have yet. Run every hour by the cron trigger. */
 export async function saveFinishedDays(env, now) {
   const months = [];
   for (let n = ordinal(FIRST_MONTH); n <= ordinal(currentMonth(now)); n++) months.push(fromOrdinal(n));

@@ -124,7 +124,7 @@ function recordTotals(store, month) {
   return [days.reduce((n, d) => n + d.visits, 0), days.reduce((n, d) => n + d.pageViews, 0)];
 }
 const savedDays = (store, month) => Object.keys(JSON.parse(store.get(`month:${month}`)).days).sort();
-const cron = (env, time) => worker.scheduled({ scheduledTime: time, cron: "0 12 * * *" }, env, { waitUntil() {} });
+const cron = (env, time) => worker.scheduled({ scheduledTime: time, cron: "0 * * * *" }, env, { waitUntil() {} });
 const listItems = (html, section) => {
   const part = html.split(`id="${section}"`)[1]?.split("</section>")[0] ?? "";
   return [...part.matchAll(/<span class="label">([^<]+)<\/span>\s*<span class="value">([\d.]+)/g)].map((m) => [m[1], Number(m[2])]);
@@ -193,11 +193,11 @@ test("before any day is saved, the page reads everything from Cloudflare in one 
     ["El fantasma de Sodoma en la cosmovisión revelada", 7],
   ]);
   assert.doesNotMatch(html, /aproximados/);
-  // Only the daily run saves.
+  // Only the scheduled run saves.
   assert.equal(env.STATS.store.size, 0);
 });
 
-test("the daily run saves every finished day, so the page then asks Cloudflare only for today", async (t) => {
+test("the scheduled run saves every finished day, so the page then asks Cloudflare only for today", async (t) => {
   at(t, NOW);
   await cron(env, NOW);
   assert.deepEqual(savedDays(env.STATS.store, "2026-11"), [
@@ -299,7 +299,7 @@ test("days older than Cloudflare's retention are never asked for; unsaved months
   assert.deepEqual([monthBars(lastYear)["2026-11"], monthBars(lastYear)["2026-12"]], [null, null]);
 });
 
-test("each daily run saves only the days that are missing", async (t) => {
+test("each scheduled run saves only the days that are missing", async (t) => {
   const firstOfJanuary = Date.parse("2027-01-01T12:00:00Z");
   at(t, firstOfJanuary);
   const fresh = makeEnv();

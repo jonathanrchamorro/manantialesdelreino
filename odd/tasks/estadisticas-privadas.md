@@ -90,3 +90,10 @@ in the repo; checks are a local `wrangler dev` run against a mocked analytics AP
   worker/history.js): while Cloudflare is down, every page view after the 10-minute window retries and may wait up to
   the 10 s timeout before showing the last numbers. Accepted as later work: only Arcadio opens the page. Next: T5,
   deploy after the user's yes.
+- L15 (2026-12-09): the user chose to publish with the redesign. main fast-forwarded to feat/red-cream-redesign, then
+  feat/stats-page merged (no conflicts; README auto-merged). Build OK, 13/13 tests. Deployed (version 25530093):
+  Wrangler provisioned KV "manantialesdelreino-stats" (b9ae48eb90554577aa62b23b03398d95) and the cron. Live check:
+  home, book page and reader 200 with the redesign; /estadisticas/* 404 until STATS_KEY is set. Then the cron moved
+  from daily 12:00 UTC to hourly: today's 12:00 run had passed, and Dec 1 (8 days old, still complete) would likely
+  be sampled before tomorrow's run; hourly also retries a failed run an hour later. A run with nothing missing makes
+  no API call.

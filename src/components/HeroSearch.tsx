@@ -4,7 +4,8 @@ import { useState, type FormEvent } from "react";
 import { requestBookSearch } from "@/lib/bookSearch";
 import { SearchIcon } from "./Icons";
 
-// Without JavaScript the form still works: it reloads the page with ?q=, which the library reads.
+// The submit is handled in the page: it filters the library below and scrolls to it.
+// A link to /?q=<text> opens the home page with the library already filtered.
 export default function HeroSearch() {
   const [query, setQuery] = useState("");
 

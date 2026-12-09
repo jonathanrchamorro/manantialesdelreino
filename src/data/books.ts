@@ -542,13 +542,18 @@ export function getBook(slug: string): Book | undefined {
 export const AVAILABLE_BOOKS = BOOKS.filter((b) => b.pdf);
 
 // Latest additions, shown in "Recién agregados" on the home page, newest first.
-// Update this list whenever new books are added.
+// Update this list whenever new books are added; it must hold exactly RECENT_COUNT slugs.
+const RECENT_COUNT = 4; // one full row of the four-column "Recién agregados" grid
 const RECENT_SLUGS = [
   "el-fantasma-de-sodoma-en-la-cosmovision-revelada",
   "el-inefable-y-eterno-regalo-de-dios",
   "rescatada-del-infierno",
   "la-iglesia-de-jesucristo-en-la-historia-y-en-la-profecia",
 ];
+
+if (RECENT_SLUGS.length !== RECENT_COUNT) {
+  throw new Error(`RECENT_SLUGS must list exactly ${RECENT_COUNT} books, found ${RECENT_SLUGS.length}`);
+}
 
 export const RECENT_BOOKS: Book[] = RECENT_SLUGS.map((slug) => {
   const book = getBook(slug);

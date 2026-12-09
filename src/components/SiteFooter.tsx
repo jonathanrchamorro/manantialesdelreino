@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { AUTHOR, SITE } from "@/data/books";
-import { DropIcon } from "./Icons";
 
 export default function SiteFooter() {
   return (
@@ -8,7 +7,6 @@ export default function SiteFooter() {
       <div className="container footer-grid">
         <div className="footer-about">
           <Link href="/" className="brand">
-            <DropIcon />
             {SITE.name}
           </Link>
           <p>Libros de estudio bíblico de {AUTHOR.name} para leer en línea y descargar sin costo.</p>

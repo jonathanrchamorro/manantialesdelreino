@@ -1,13 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Jost, Lora } from "next/font/google";
+import { Instrument_Serif, Mona_Sans } from "next/font/google";
 import { AUTHOR, SITE } from "@/data/books";
 import { themeInitScript } from "@/lib/theme";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import "./globals.css";
 
-const lora = Lora({ subsets: ["latin"], weight: ["500", "600", "700"], style: ["normal", "italic"], variable: "--font-lora" });
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-inter" });
-const jost = Jost({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-jost" });
+// Instrument Serif for display text, Mona Sans for everything else.
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-instrument-serif",
+});
+const monaSans = Mona_Sans({ subsets: ["latin"], variable: "--font-mona-sans" });
 
 export const metadata: Metadata = {
   title: {
@@ -18,13 +23,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // Matches the header, which is dark in both themes.
-  themeColor: "#1f2024",
+  // Matches the top of the red header.
+  themeColor: "#8e1a13",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${lora.variable} ${inter.variable} ${jost.variable}`} suppressHydrationWarning>
+    <html lang="es" className={`${instrumentSerif.variable} ${monaSans.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>

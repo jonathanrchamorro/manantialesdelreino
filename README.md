@@ -36,6 +36,34 @@ sin importar tildes ni mayúsculas. También funciona con un enlace: `https://ma
 
 Agregar el video (id de YouTube, título y fecha) en `src/data/videos.ts`. El primero de la lista es el que aparece en el reproductor grande.
 
+## Estadísticas privadas
+
+Arcadio ve las visitas en `https://manantialesdelreino.com/estadisticas/<clave>/`. Arriba elige año y mes (o "Todo el
+año"); la página muestra las visitas y páginas vistas del período, columnas con las visitas de cada mes del año y de
+cada día del mes, los países y los libros más vistos. Tocar la columna de un mes muestra ese mes. Con una clave
+equivocada se ve la página normal de "no encontrada".
+
+Los datos se leen de Cloudflare Web Analytics, que guarda unos seis meses y, pasada más o menos una semana, solo una
+muestra de cada día (1 de cada 10 visitas), lo que vuelve aproximados los números chicos como los países. Por eso una
+tarea diaria (12:00 UTC) guarda cada día terminado mientras todavía está completo, en Cloudflare KV (`STATS`, se crea
+solo en la primera publicación). La página arma cada mes con sus días guardados y pide a Cloudflare solo los que faltan
+(normalmente, el de hoy). El historial empieza el 24 de noviembre de 2026; esos primeros días ya venían muestreados y la
+página lo avisa. Un programa pequeño (`worker/`) atiende solo `/estadisticas/*`; el resto del sitio sigue siendo
+estático.
+
+Configuración, una sola vez, después de publicar:
+
+1. En Cloudflare, *My Profile → API Tokens → Create Token → Custom token*: permiso *Account → Account Analytics →
+   Read*, limitado a esta cuenta. Copiar el token.
+2. `npx wrangler@4 secret put CF_API_TOKEN` y pegar el token.
+3. `openssl rand -hex 16` genera una clave; `npx wrangler@4 secret put STATS_KEY` y pegarla. El enlace de Arcadio es
+   `https://manantialesdelreino.com/estadisticas/<esa clave>/`. Para cambiar el enlace, poner otra clave.
+
+Para probar en local con datos reales: poner `STATS_KEY=...` y `CF_API_TOKEN=...` en `.dev.vars` (no se sube a git),
+`pnpm build` y `npx wrangler@4 dev`, y abrir `http://localhost:8787/estadisticas/<clave>/`. Pruebas (Node 22.18 o
+más nuevo): `node --test worker/stats.test.mjs`.
+
+
 ## Publicar
 
 Publicado en Cloudflare Workers como archivos estáticos (gratis y sin límite de visitas), configuración en

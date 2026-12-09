@@ -7,5 +7,6 @@ next-env.d.ts
 # Local Netlify folder
 .netlify
 
-# Local Cloudflare Wrangler folder
+# Local Cloudflare Wrangler folder and local secrets for `wrangler dev`
 .wrangler
+.dev.vars*

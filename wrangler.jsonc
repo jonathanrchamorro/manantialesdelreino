@@ -1,8 +1,18 @@
 // Cloudflare Workers static assets (the successor of Cloudflare Pages).
-// No Worker script: every request is a static asset, which is free and unlimited.
+// Every request is a static asset, which is free and unlimited, except /estadisticas/*: there a small Worker serves
+// Arcadio's private stats page (worker/index.js). Requests outside that pattern never invoke the Worker.
 {
   "name": "manantialesdelreino",
+  "main": "./worker/index.js",
   "compatibility_date": "2026-11-24",
+  // Not secret: the account whose Web Analytics the stats page reads. The secrets STATS_KEY and CF_API_TOKEN are set
+  // with `wrangler secret put` (see the README).
+  "vars": { "CF_ACCOUNT_ID": "be9ba8840d80f54674aa5580e0ae1836" },
+  // The monthly history of the stats page (Web Analytics only keeps about six months). Without an id, Wrangler creates
+  // the namespace on the first deploy and keeps using it.
+  "kv_namespaces": [{ "binding": "STATS" }],
+  // Every day at 12:00 UTC, save the finished days that aren't saved yet (worker/history.js).
+  "triggers": { "crons": ["0 12 * * *"] },
   // Cloudflare creates the DNS records and the HTTPS certificate for these hostnames.
   "routes": [
     { "pattern": "manantialesdelreino.com", "custom_domain": true },
@@ -10,6 +20,8 @@
   ],
   "assets": {
     "directory": "./out",
+    "binding": "ASSETS",
+    "run_worker_first": ["/estadisticas/*"],
     // Next.js exports /libros/<slug>/index.html (trailingSlash: true)
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"

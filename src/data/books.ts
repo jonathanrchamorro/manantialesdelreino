@@ -216,6 +216,33 @@ const BOOK_ENTRIES: Book[] = [
     ],
   },
   {
+    slug: "the-infinite-flight-of-the-elect",
+    title: "The Infinite Flight of the Elect",
+    lang: "en",
+    originalSlug: "el-vuelo-infinito-de-los-elegidos",
+    year: 2022,
+    pages: 130,
+    cover: "/portadas/the-infinite-flight-of-the-elect.jpg",
+    pdf: "/libros/the-infinite-flight-of-the-elect.pdf",
+    epigraph: {
+      text: "If ye were of the world, the world would love his own: but because ye are not of the world, but I have chosen you out of the world, therefore the world hateth you.",
+      reference: "John 15:19",
+    },
+    summary:
+      "God, in his infinite wisdom and power, for the pure love that characterizes his heart, of all humanity and of all history, chose in Christ those whom He pleased so that they would be holy and blameless; Of that great number of people, those who believed in the expiatory work of the Lord Jesus on the cross of Calvary would be saved. Once justified, they would go through a process of spiritual transformation; and finally their bodies would be redeemed and resurrected at the sound of the final trumpet, on the day of the Lord's second coming to earth. We are about to participate in this last event, to then enter with Christ into his millennial kingdom, and be immersed in eternal glorification with the Father.",
+    chapters: [
+      "The election",
+      "The stages of salvation",
+      "Justification",
+      "Sanctification",
+      "Redemption",
+      "At the last trumpet",
+      "The kingdom",
+      "Glorification",
+      "Appendix: Philadelphia and the Great Tribulation",
+    ],
+  },
+  {
     slug: "os-vencedores-e-o-reino-milenar",
     title: "Os Vencedores e o Reino Milenar",
     lang: "pt",
@@ -234,6 +261,57 @@ const BOOK_ENTRIES: Book[] = [
       "Os vencedores e a justiça",
       "Os vencedores e a Igreja",
       "Os vencedores e o tribunal de Cristo",
+    ],
+  },
+  {
+    slug: "o-voo-infinito-dos-escolhidos",
+    title: "O vôo infinito dos escolhidos",
+    lang: "pt",
+    originalSlug: "el-vuelo-infinito-de-los-elegidos",
+    year: 2022,
+    pages: 126,
+    cover: "/portadas/o-voo-infinito-dos-escolhidos.jpg",
+    pdf: "/libros/o-voo-infinito-dos-escolhidos.pdf",
+    epigraph: {
+      text: "Se vós fôsseis do mundo, o mundo amaria o que era seu, mas, porque não sois do mundo, antes eu vos escolhi do mundo, por isso é que o mundo vos aborrece.",
+      reference: "João 15:19",
+    },
+    summary:
+      "Deus, em Sua infinita sabedoria e poder, pelo puro amor que caracteriza o Seu coração — amor que abrange toda a humanidade e toda a história —, escolheu em Cristo aqueles a quem Lhe aprouve, a fim de que fossem santos e sem mancha; desse grande número de pessoas, seriam salvas aquelas que cressem na obra expiatória do Senhor Jesus na cruz do Calvário. Uma vez justificadas, passariam por um processo de transformação espiritual; e, finalmente, seus corpos seriam redimidos e ressuscitados ao soar da última trombeta, no dia da segunda vinda do Senhor à Terra.",
+    chapters: [
+      "A eleição",
+      "As etapas da salvação",
+      "Justificação",
+      "Santificação",
+      "Redenção",
+      "Ressoar da última trombeta",
+      "O reino",
+      "A glorificação",
+      "Apêndice: Filadélfia e a grande tribulação",
+    ],
+  },
+  {
+    slug: "a-morte-nao-mata",
+    title: "A morte não mata",
+    subtitle: "O que nos espera no final do túnel escuro da morte",
+    lang: "pt",
+    originalSlug: "la-muerte-no-mata",
+    year: 2024,
+    pages: 79,
+    cover: "/portadas/a-morte-nao-mata.jpg",
+    pdf: "/libros/a-morte-nao-mata.pdf",
+    epigraph: {
+      text: "Melhor é a boa fama do que o unguento precioso, e o dia da morte, melhor do que o dia do nascimento.",
+      reference: "Eclesiastes 7:1",
+    },
+    summary:
+      "Sério, você está com medo da morte neste momento? A ideia de ter que enfrentar o momento de deixar esta existência terrena o aterroriza? Deixa-me dizer-te algo. É normal ficar aterrorizado com a ideia da morte. Contudo, é melhor que você não tema a morte; porque, no final das contas, tem que chegar até você; e seu corpo deve se desintegrar. Por outro lado, é preferível que você opte por temê-lo ao invés de não estar preparado para enfrentá-lo, ao embarcar em uma viagem sem volta; porque inevitavelmente, na vida após a morte teremos que prestar contas de todas as nossas ações; se você acredita ou não; se você tem religião ou não.",
+    chapters: [
+      "Lugares além-túmulo",
+      "Várias conotações da morte em seres humanos",
+      "Enfrentando a morte",
+      "Apêndice I: Se meu povo se humilhar",
+      "Apêndice II: Como introduzir a cruz em sua vida e negar seu ego",
     ],
   },
   {
@@ -545,10 +623,10 @@ export const AVAILABLE_BOOKS = BOOKS.filter((b) => b.pdf);
 // Update this list whenever new books are added; it must hold exactly RECENT_COUNT slugs.
 const RECENT_COUNT = 4; // the home page shows four rows; the first three books also lean in the hero
 const RECENT_SLUGS = [
+  "the-infinite-flight-of-the-elect",
+  "o-voo-infinito-dos-escolhidos",
+  "a-morte-nao-mata",
   "el-fantasma-de-sodoma-en-la-cosmovision-revelada",
-  "el-inefable-y-eterno-regalo-de-dios",
-  "rescatada-del-infierno",
-  "la-iglesia-de-jesucristo-en-la-historia-y-en-la-profecia",
 ];
 
 if (RECENT_SLUGS.length !== RECENT_COUNT) {
